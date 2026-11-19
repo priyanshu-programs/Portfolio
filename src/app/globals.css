@@ -526,9 +526,7 @@ body.is-transitioning {
 }
 
 @utility text-nav {
-  /* 19.36px → 25.2px at 2560. Pixel-matched to .landing-intro-wordmark p so
-     the intro's wordmark hands off to the nav at the same baseline — change
-     both or neither (see the comment on that rule). */
+  /* 19.36px → 25.2px at 2560. */
   font-size: calc(19.36px * var(--fluid-scale));
 }
 
@@ -825,9 +823,17 @@ body.is-transitioning {
 }
 
 /* ── Landing Intro (home intro, plays on every load of /) ─────────────
-   Standalone overlay driven by LandingIntro.tsx: five tall panels rise, tighten
-   together, collapse to the centre one, and that panel is then fitted onto the
-   hero portrait's box (GSAP Flip) so the intro resolves into the page. */
+   Standalone overlay driven by LandingIntro.tsx, no animation library: one
+   requestAnimationFrame loop writes every transform below directly.
+
+   1. While the site's own photo tiles load they are dealt into a slowly spinning
+      ring around a percentage counter.
+   2. At 100% each object flies from its ring slot to a letter of "Welcome" on
+      an eased arc, then springs back into the letter, left to right.
+   3. Hovering the word turns the letters under the pointer back into objects.
+   4. The word lifts away, "© name" appears at the nav's spot, and the navy
+      veil pulls up like a shutter; the hero's own entrance plays once it has
+      cleared (LANDING_INTRO_DONE_EVENT). */
 .landing-intro-stage {
   position: fixed;
   inset: 0;
@@ -835,384 +841,155 @@ body.is-transitioning {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  /* No `background` here on purpose — the dark field is `.landing-intro-veil`
-     below, a separate child. Beat 8 wipes that layer up and off the screen like
-     a shutter, and it cannot be this element: the stage also hosts the panels,
-     so wiping it would carry the centre panel — mid-Flip toward the hero
-     portrait — off the top with it.
-
-     `overflow: hidden` is load-bearing for that wipe, not just tidiness: it is
-     what clips the veil as it travels past the top edge. */
+  /* The veil is the dark field and its own child, so the shutter can travel
+     past the top edge; `overflow: hidden` is what clips it there. */
   isolation: isolate;
   overflow: hidden;
 }
 
-/* The dark field the preloader sits on, and the thing that actually leaves at
-   the end of the sequence.
-
-   A full-bleed opaque layer pinned under the row (`z-index: 2`) and the
-   wordmark/counter (`z-index: 5`), so panels and labels paint over it exactly
-   as they did when this colour lived on the stage itself.
-
-   Deliberately a literal, not `var(--color-ink)`. The two happened to be the
-   same value once and that was a coincidence; the preloader's field is its own
-   colour, not the page's ink.
-
-   Beat 8 animates `yPercent` to -100, never `top`/`height`/`clip-path` — a
-   transform stays on the compositor, and the stage's `overflow: hidden` already
-   does the clipping. */
+/* The dark field. Animated only through `transform` (the shutter). */
 .landing-intro-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: #1d1d1f;
+  /* The site's own navy (the "Open to projects" pill), not a one-off dark. */
+  background: var(--color-ink);
   will-change: transform;
 }
 
-/* ── Pre-paint cover ───────────────────────────────────────────────────
-   The stage above is hidden in static CSS and only revealed by
-   `gsap.set(stage, { autoAlpha: 1 })` inside LandingIntro's effect. That reveal
-   cannot happen until React has hydrated and GSAP, Flip, ScrollTrigger,
-   CustomEase and Lenis have all loaded — and the browser happily paints
-   the finished white homepage in the gap. The result was: white page, then dark
-   preloader, then the page again.
-
-   `html.intro-armed` is stamped by the parser-blocking script in the root
-   layout (see src/lib/landingIntroArm.ts), so these rules are already in effect
-   at the very first painted frame. The stage is dark and covering before the
-   page underneath has been laid out, never mind painted.
-
-   These match the *exact* values LandingIntro's own `gsap.set` writes —
-   visibility visible, opacity 1, pointer-events auto — which is what makes the
-   handoff a no-op rather than a second transition. GSAP writes them as inline
-   styles, which outrank this class rule, so when the effect finally runs the
-   composited result does not change by one pixel and there is nothing to
-   flash. */
+/* Pre-paint cover. `html.intro-armed` is stamped by the parser-blocking script
+   in the root layout (src/lib/landingIntroArm.ts), so the stage is dark and
+   covering at the very first painted frame — before React hydrates. These
+   match the inline styles LandingIntro writes when it takes over, so the
+   handoff changes nothing on screen. The ring items and the word start hidden
+   in static CSS, so the first frame is just the field and "0%". */
 html.intro-armed .landing-intro-stage {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
 }
 
-/* The panels' start state is written by `gsap.set` in LandingIntro's effect,
-   which is post-hydration. Without this the pre-paint cover would show all five
-   panels already at rest, and GSAP's start state would then snap them away to
-   animate them back in — trading the old flash for a new one. These rules mirror
-   that start state so the first painted frame is what beat 1 animates *from*.
-
-   ── PER-RING, AND WHY ────────────────────────────────────────────────────
-   Beat 1 is a wave, not a uniform rise: travel distance grows with a panel's
-   distance from the centre, so the edges sweep further and visibly trail the
-   crest. That makes the start state per-panel, so this mirror has to be
-   per-panel too — a single blanket rule would now disagree with GSAP for four
-   of the five panels.
-
-   With PANEL_COUNT = 5 and CENTRE_INDEX = 2 the rings are fixed: child 3 is the
-   centre, 2 and 4 the mid ring, 1 and 5 the edges. Values are duplicated from
-   `PANEL_RISE_Y` / `PANEL_RISE_SCALE` in LandingIntro.tsx — change one, change
-   the other; both sides carry a pointer here.
-
-   ── WHY THE MOBILE ROW DOESN'T BREAK THIS ────────────────────────────────
-   Below 768px the row is three panels, not five — but these selectors are
-   still correct, and that is the whole reason the mobile mode is built by
-   hiding children 1 and 5 rather than by rendering three.
-
-   Hiding the OUTER pair leaves the ring→nth-child mapping untouched: child 3
-   is ring 0 and children 2/4 are ring 1 in both modes. Only the ring-2 rule
-   below goes dead on mobile, which is exactly what's wanted. Render three
-   instead and every mapping here shifts by one — on top of the pre-paint
-   flash that a JS-decided count would cause in the first place, since this
-   mirror paints before React exists.
-
-   So: if the mobile row ever needs a different SET of panels (not just fewer),
-   it still has to be done by hiding, and the hidden ones still have to be the
-   outermost. If PANEL_COUNT itself ever stops being 5, these selectors are
-   wrong and must be rewritten. */
-html.intro-armed .landing-intro-panel {
-  opacity: 0;
-}
-
-/* Centre — ring 0. */
-html.intro-armed .landing-intro-panel:nth-child(3) {
-  transform: translateY(56px) scale(0.94);
-}
-
-/* Mid — ring 1. */
-html.intro-armed .landing-intro-panel:nth-child(2),
-html.intro-armed .landing-intro-panel:nth-child(4) {
-  transform: translateY(66px) scale(0.932);
-}
-
-/* Edges — ring 2. */
-html.intro-armed .landing-intro-panel:nth-child(1),
-html.intro-armed .landing-intro-panel:nth-child(5) {
-  transform: translateY(76px) scale(0.925);
-}
-
-/* No matching rule for `.landing-intro-wordmark` or `.landing-intro-counter`:
-   both wrappers are already `opacity: 0` in static CSS and are revealed by
-   `gsap.set(..., { autoAlpha: 1 })` at the same moment the panels get their
-   start state, so they stay correctly hidden through the pre-paint window on
-   their own. The asymmetry with the panels above is intentional — nothing to
-   "fix" here. */
-
-/* No `contain` here: the centre panel is fitted to the hero portrait's box with
-   position:absolute coordinates resolved against this stage, and paint
-   containment would clip it mid-flight. */
-
-/* `justify-content: center` is load-bearing, not cosmetic — do not change it to
-   `space-between` to widen the spread. Two beats depend on it:
-
-   - Beat 3 gathers the panels by animating this `gap` down (see GATHER_RATIO in
-     LandingIntro.tsx). That only
-     moves anything while the row's width is its content's width. Under
-     `space-between` the row is pinned to the viewport and flexbox hands the
-     reclaimed space straight back to its own distribution, so the gather is a
-     no-op.
-   - Beat 7 removes the outer panels (`display: none`) before `Flip.fit`. A lone
-     flex child under `space-between` sits at the *start* of the line, so the
-     centre panel would jump flush-left and the portrait would expand in from the
-     top-left corner instead of from centre.
-
-   The row DOES reach the viewport margins, but it gets there by arithmetic
-   rather than by `space-between`. At 1440px: five ~100px panels (500px total)
-   plus four ~213px gaps = ~1354px, leaving ~3vw of margin each side. The gap is
-   solved from the panel width — (100vw − 6vw margin − 5×panel) ÷ 4 — so the
-   spread stays edge-to-edge across viewports while `justify-content: center`
-   keeps doing the two jobs above.
-
-   That formula is now written directly into `gap` below rather than being
-   pre-solved into a vw constant, so it holds at every width and the panel
-   width can change without this needing a manual re-solve. The one thing to
-   keep in step is the `clamp()` duplicated in the gap expression: it must
-   match `.landing-intro-panel`'s `width` exactly.
-
-   The gap is also the beat-3 gather's start value — but the target is no longer
-   a literal that has to be retuned alongside it. Beat 3 reads this resolved gap
-   at runtime and closes to a fixed FRACTION of it (`GATHER_RATIO` in
-   LandingIntro.tsx, = the original 2.5/14.79 desktop pair). So changing this
-   value rescales the gather automatically and keeps the same visual close.
-
-   That is what lets the mobile block further down open at a different gap
-   without a second target in the JS. The flip side: this value and the desktop
-   CLOSED gap are now one knob, not two. Change this and the row still ends the
-   gather proportionally where it does today — if you want a different closed
-   spread specifically, change the ratio, not this. */
-.landing-intro-row {
+/* Ring, counter and word all share the stage's centre. */
+.lt-center {
   position: absolute;
   inset: 0;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* The invariant stated above, written as arithmetic instead of a magic vw.
-     14.79vw was the value that satisfied it AT 1440px, but it kept growing
-     after the panel width clamped at 1621px, so past that the row overshot and
-     the margins ballooned (240px per side at 2560 instead of 3vw). Deriving
-     the gap from the panel makes it correct at every width and impossible to
-     drift again — change the panel and this re-solves itself.
-     Identical to 14.79vw for all widths <= 1621px. */
-  gap: calc((100vw - 6vw - 5 * clamp(37px, 6.97vw, 113px)) / 4);
-}
-
-.landing-intro-panel {
-  position: relative;
-  flex: 0 0 auto;
-  width: clamp(37px, 6.97vw, 113px);
-  /* Matches PORTRAIT_FALLBACK_ASPECT (0.75) in LandingIntro.tsx and the hero
-     portrait asset itself, so the centre panel's box and the Flip target agree
-     exactly — a near-miss ratio leaves a hairline of object-contain letterbox
-     at the seam right before beat 9's instant swap.
-
-     ── DO NOT REPLACE THIS WITH A calc()-DERIVED HEIGHT ──────────────────────
-     A previous attempt sized the panel from a shared `--intro-panel-scale`
-     factor written as `calc(width / 750px)`, so a 750x1000 child could be
-     scaled down to match. `calc()` CANNOT DIVIDE BY A LENGTH — CSS Values 3
-     §8.1 types the right operand of `/` as <number>, and no shipping browser
-     implements the Level 4 type algebra that would allow length ÷ length.
-
-     Custom properties parse as opaque token streams, so that produced no
-     console error: it failed silently at substitution time, taking `height`
-     to `auto` (→ 0, the only child being abspos) and the child's `transform`
-     to `none`. `aspect-ratio` is the whole reason the box has a height. */
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  will-change: transform, opacity, clip-path;
-  /* Explicit start state so the collapse animates from a real value rather than
-     from `none` (which GSAP cannot interpolate). */
-  clip-path: inset(0% 0% 0% 0%);
-  backface-visibility: hidden;
-}
-
-/* The hero portrait is a transparent cutout (hero-portrait.webp locally,
-   hasAlpha in Sanity), unlike the solid photos in the outer panels. Without a
-   backing it reads as a figure floating on the dark stage rather than a framed
-   panel like its neighbours.
-
-   This is the hero section's own background colour, so as the panel scales up
-   the box merges into the page rather than having to be hidden. Kept as the
-   token, not a literal, because matching that background is the whole point.
-
-   It is still retired explicitly in beat 7b, and the ordering against beat 8's
-   wipe is a safety property — see the comment there. Under the old fade "is the
-   dark gone yet" had one global answer; under a wipe it is positional, and this
-   box sits at screen centre.
-
-   ── `background-color`, NOT the `background` shorthand ────────────────────
-   Load-bearing, not a style preference. Beat 7b animates the `backgroundColor`
-   longhand. Declaring the shorthand here re-asserts it over the inline longhand
-   GSAP writes each frame, so the tween runs to completion while the box never
-   visibly changes — the backing simply stays opaque behind the portrait and the
-   figure arrives at the hero inside a white rectangle. There is no error
-   anywhere; it just silently does nothing. Do not "tidy" this back. */
-.landing-intro-panel--centre {
-  background-color: var(--color-cream);
-}
-
-/* ── Mobile: three panels, scaled up ──────────────────────────────────────
-   Below 768px the five-panel row does not fit and never did: 5 panels at the
-   base clamp's 37px floor plus 4 × 14.79vw gaps is ~407px against a 375px
-   viewport, so the edge panels were silently clipped by the stage's
-   `overflow: hidden`. The clamp also pins to that 37px floor across the WHOLE
-   mobile range, so the panels read as confetti rather than as a composition.
-
-   The fix is fewer, bigger panels — not the same five packed tighter. The two
-   edge panels leave and the remaining three grow to fill the width, so the row
-   is a composition at phone sizes instead of a miniature of the desktop one.
-
-   ── `display: none`, NOT A THREE-PANEL RENDER ────────────────────────────
-   Load-bearing, and the reason is above in the `html.intro-armed` mirror: that
-   mirror paints BEFORE React exists (the arming script stamps the class in the
-   head), so a JS/matchMedia-decided panel count would paint five and then drop
-   two — a flash inside the very cover that exists to prevent flashes. Hiding
-   the outer pair also leaves the mirror's ring→nth-child mapping identical in
-   both modes. Keep the five children.
-
-   The JS side agrees by MEASURING rather than by re-deriving the breakpoint:
-   `panelEls` in LandingIntro.tsx filters on `offsetParent`, so the rings, the
-   centre pick, and beat 5's outer set all follow whatever this block leaves
-   visible. There is no duplicated 768px in the TSX — deliberately. */
-@media (max-width: 767px) {
-  .landing-intro-panel:nth-child(1),
-  .landing-intro-panel:nth-child(5) {
-    display: none;
-  }
-
-  /* Same arithmetic as the desktop pair, re-solved for three panels:
-     3 × panel + 2 × gap + 2 × margin = 100vw.
-     At 24vw panels and 3vw margins: 3(24) + 2(gap) + 6 = 100 → gap = 11vw.
-     Beat 3 reads this and closes to GATHER_RATIO × it, so there is no second
-     gather target to keep in sync. */
-  .landing-intro-row {
-    gap: 11vw;
-  }
-
-  /* No `clamp()` here on purpose — a clamp is what pins the desktop rule to a
-     floor across this entire range. Pure `vw` keeps the row's proportions
-     identical at 320px and at 767px, which is what lets one gather ratio serve
-     the whole range.
-
-     The `min()` is a LANDSCAPE guard, inert in portrait: at 3/4 aspect a 24vw
-     panel is 32vw tall, which at 767×360 is 245px and would collide with the
-     counter (~77px up from the bottom). 22vh caps the height at ~79px there.
-     In portrait 22vh is ~179px at 375×812, far above the 90px the vw term
-     gives, so it never applies. */
-  .landing-intro-panel {
-    width: min(24vw, 22vh);
-  }
-}
-
-/* Zero-paint measurement target for the final fit.
-   Flip.fit needs a real, measurable element to fit onto — there is no API for
-   handing it a synthetic rect. The hero portrait's wrapper is the wrong target
-   because at `lg` the hero's <Image> paints `object-contain object-bottom`
-   inside it, so the picture is letterboxed narrower than its box (up to 35% at
-   tablet widths). (Below `lg` the portrait covers instead, and the painted rect
-   and the box coincide — see getPaintedPortraitRect.)
-   This proxy is positioned over the *painted* rect, so the centre panel lands
-   on the picture rather than the box.
-
-   `position: fixed` with top/left 0 and an explicit px translate means the
-   border box lands exactly at the viewport coordinates we measured, with no
-   dependence on an offset parent. No padding or border, so border-box equals
-   the content box Flip measures. */
-.landing-intro-fit-proxy {
-  position: fixed;
-  top: 0;
-  left: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
+  display: grid;
+  place-items: center;
   pointer-events: none;
-  visibility: hidden;
-  z-index: -1;
 }
 
-/* Wordmark, top-left. Geometry and type are lifted verbatim from TopNav so the
-   label sits exactly where the real nav's `© name` will appear — at the
-   handoff it reads as the nav arriving early rather than one element vanishing
-   and a different one taking its place. */
-/* The `top` values are measured, not copied from TopNav's padding: the nav is a
-   flex row whose line box adds ~4px on top of its `pt-`, so matching the
-   padding alone left the label sitting 4px high. These land the text box on the
-   nav's exact y. */
-.landing-intro-wordmark {
+.lt-ring {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+.lt-ring-item {
+  position: absolute;
+  /* Preflight caps img at max-width:100% — of a zero-width ring. */
+  max-width: none;
+  left: 0;
+  top: 0;
+  /* 3:4 photo tiles, the same frame the site uses for its own photography. */
+  --lt-tile: clamp(40px, 5.4vw, 76px);
+  width: var(--lt-tile);
+  height: calc(var(--lt-tile) * 4 / 3);
+  margin: calc(var(--lt-tile) * -2 / 3) 0 0 calc(var(--lt-tile) / -2);
+  object-fit: cover;
+  border-radius: 6px;
+  outline: 1px solid rgb(255 252 250 / 0.12);
+  outline-offset: -1px;
+  transform: scale(0);
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lt-count {
+  margin: 0;
+  font-family: var(--font-helv, var(--font-manrope-stack));
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-cream);
+}
+
+/* The headline, in the site's own Manrope (the site is Manrope-only). */
+.lt-word {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--font-manrope-stack);
+  font-size: clamp(3.5rem, min(17vw, 28vh), 15rem);
+  /* Light, like the hero's own copy. */
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-cream);
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.lt-letter {
+  position: relative;
+  display: inline-block;
+}
+
+.lt-glyph {
+  display: inline-block;
+  transform-origin: 50% 62%;
+  transform: scale(0);
+  will-change: transform, opacity;
+}
+
+/* The photo tile: 1em tall, 3:4, centred on its glyph. */
+.lt-obj {
+  position: absolute;
+  /* Wider than narrow glyphs like "l"; preflight would cap it to the letter. */
+  max-width: none;
+  left: 50%;
+  top: 50%;
+  width: 0.75em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.375em;
+  object-fit: cover;
+  border-radius: 0.05em;
+  outline: 1px solid rgb(255 252 250 / 0.12);
+  outline-offset: -1px;
+  transform: scale(0);
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* "© name" in the top-left corner for the whole preloader, at the nav label's
+   exact spot, inside the veil so it rides up with the shutter. Visible in
+   static CSS, so it is there from the pre-paint frame. Offsets and size match
+   the nav (text-nav utility). */
+.lt-mark {
   position: absolute;
   left: 24px;
   top: calc(32.8px * var(--fluid-scale));
-  z-index: 5;
-  overflow: hidden;
-  opacity: 0;
+  margin: 0;
+  font-family: var(--font-manrope-stack);
+  font-size: calc(19.36px * var(--fluid-scale));
+  font-weight: 363;
+  letter-spacing: -0.01em;
+  color: var(--color-cream);
 }
 
 @media (min-width: 768px) {
-  .landing-intro-wordmark {
+  .lt-mark {
     left: 40px;
     top: calc(43.6px * var(--fluid-scale));
   }
 }
 
-.landing-intro-wordmark p {
-  margin: 0;
-  /* Pixel-matched to TopNav's text-nav utility — the two must scale together
-     or the intro's wordmark stops landing on the nav's baseline at the
-     handoff. Change both or neither. */
-  font-size: calc(19.36px * var(--fluid-scale));
-  font-weight: 363;
-  letter-spacing: -0.01em;
-  /* No explicit line-height: TopNav sets none either, so leaving both at the
-     browser default is what makes the two text boxes resolve to the same
-     height — and therefore the same baseline at the handoff. */
-  color: #fffcfa;
-}
-
-/* Anchored right, so the digits grow leftward as the count climbs and the `%`
-   stays put. Pinned left, the glyph would drift as 9 → 10 → 100. */
-.landing-intro-counter {
-  position: absolute;
-  right: clamp(1.25rem, 4vw, 3.5rem);
-  bottom: clamp(1rem, 3vw, 2.5rem);
-  z-index: 5;
-  overflow: hidden;
-  opacity: 0;
-}
-
-.landing-intro-counter p {
-  margin: 0;
-  font-family: var(--font-helv);
-  font-size: clamp(2.5rem, 7vw, 6rem);
-  font-weight: 300;
-  line-height: 0.85;
-  letter-spacing: 0;
-  color: #fffcfa;
-}
-
 /* The intro is skipped entirely under reduced motion (LandingIntro.tsx returns
-   before touching the DOM), but keep the stage provably inert if it ever
-   renders. This now backstops the pre-paint path too: the arming script makes
-   the same reduced-motion check and never stamps the class, and `display: none`
-   would beat the `html.intro-armed` rules above even if it somehow did. */
+   before touching the DOM), and the arming script never stamps the class —
+   this keeps the stage provably inert if it somehow renders. */
 @media (prefers-reduced-motion: reduce) {
   .landing-intro-stage {
     display: none;

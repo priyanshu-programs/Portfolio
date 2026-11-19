@@ -269,20 +269,13 @@ export default function Hero() {
           return;
         }
 
-        /* The hero elements establish the push before the veil follows. They
-           must be visible entering from below the dark field, otherwise the
-           wipe reads as an independent overlay instead of their consequence. */
+        /* Plays while the landing intro's shutter is still lifting, UNDER it:
+           the shutter uncovers these elements mid-entrance. They are NOT raised
+           above the intro's stage any more (that used to be zIndex 12001 here):
+           fading them in over the still-dark field read as a flicker. */
         const tl = gsap.timeline({
           defaults: { ease: "power3.out" },
         });
-
-        // The landing intro is a higher stacking context than the hero. Once
-        // the handoff begins, keep the moving hero elements above that stage
-        // so their push-in/up motion is visible as part of the wipe.
-        gsap.set(navRef.current, { zIndex: 12001 });
-        gsap.set(marqueeWrapRef.current, { zIndex: 12001 });
-        gsap.set(pillRef.current, { zIndex: 12001 });
-        gsap.set(introWrapRef.current, { zIndex: 12001 });
 
         tl.to(
             glowRef.current,
