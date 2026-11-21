@@ -101,6 +101,137 @@ const ServiceIcon = ({ type }: ServiceIconProps) => {
   );
 };
 
+/* ── The heading's layout, for ANY text (default or CMS) ─────────────────
+   The owner's reference is the default heading: a staggered four-line block.
+   CMS text used to be dumped in as plain text and lost all of it, so the
+   structure is now derived from the lines instead of hand-built per string:
+
+   - each line the editor types is one line (leading spaces ignored);
+   - the first line is indented, the last indented further (2+ lines);
+   - the second-to-last line is muted (4+ lines);
+   - the ornament pill goes where the editor types [img]; with no token, at
+     the word break nearest the middle of line 2 (line 1 if fewer than 3).
+
+   Indents are em padding, not runs of spaces, so they scale with the type. */
+
+const ORNAMENT_TOKEN = /\s*\[img\]\s*/i;
+
+const DEFAULT_HEADING =
+  "Your website is the\nfirst impression [img] for every client\nyou will ever have.\nIt should be worth having.";
+
+type HeadingLine = {
+  before: string;
+  /** Text after the ornament; null when this line has no ornament. */
+  after: string | null;
+  indent: "lead" | "tail" | null;
+  muted: boolean;
+};
+
+const splitNearMiddle = (line: string): [string, string] => {
+  const words = line.split(" ");
+  if (words.length < 2) return [line, ""];
+  let best = 1;
+  let bestDiff = Infinity;
+  for (let k = 1; k < words.length; k++) {
+    const left = words.slice(0, k).join(" ").length;
+    const diff = Math.abs(left - (line.length - left - 1));
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = k;
+    }
+  }
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+};
+
+const parseHeading = (text: string): HeadingLine[] => {
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l && l.replace(ORNAMENT_TOKEN, "").trim());
+  const n = lines.length;
+  const tokenLine = lines.findIndex((l) => ORNAMENT_TOKEN.test(l));
+  const ornamentLine = tokenLine >= 0 ? tokenLine : n >= 3 ? 1 : 0;
+
+  return lines.map((line, i) => {
+    let before = line;
+    let after: string | null = null;
+    if (i === ornamentLine) {
+      if (tokenLine >= 0) {
+        const at = line.search(ORNAMENT_TOKEN);
+        before = line.slice(0, at);
+        after = line.slice(at).replace(ORNAMENT_TOKEN, " ").trim();
+      } else {
+        [before, after] = splitNearMiddle(line);
+      }
+    }
+    // Only the first token places the pill; any others are dropped.
+    before = before.replace(new RegExp(ORNAMENT_TOKEN.source, "gi"), " ").trim();
+    if (after !== null) {
+      after = after.replace(new RegExp(ORNAMENT_TOKEN.source, "gi"), " ").trim();
+    }
+    return {
+      before,
+      after,
+      indent: n >= 2 && i === n - 1 ? "tail" : n >= 2 && i === 0 ? "lead" : null,
+      muted: n >= 4 && i === n - 2,
+    };
+  });
+};
+
+/** `stacked`: one block per line with the indents (desktop). Otherwise the
+ *  same pieces flow inline, centred, for the narrow mobile column. */
+const StructuredHeading = ({
+  text,
+  ornamentSrc,
+  stacked,
+}: {
+  text: string;
+  ornamentSrc: string;
+  stacked: boolean;
+}) => {
+  const lines = parseHeading(text);
+  return (
+    <>
+      {lines.map((line, i) => {
+        const body = (
+          <>
+            {line.before}
+            {line.after !== null && (
+              <>
+                {line.before ? " " : ""}
+                <span
+                  aria-hidden
+                  className={`inline-block align-middle ${stacked ? "mx-[0.3em]" : "mx-2"} w-[2.8em] h-[1em] relative overflow-hidden rounded-[2em] top-[-0.1em]`}
+                >
+                  <Image src={ornamentSrc} alt="" fill className="object-cover" />
+                </span>
+                {line.after ? ` ${line.after}` : ""}
+              </>
+            )}
+          </>
+        );
+        const tone = line.muted ? "text-[#858EA3]" : "";
+        if (!stacked) {
+          return (
+            <span key={i} className={tone}>
+              {i > 0 ? " " : ""}
+              {body}
+            </span>
+          );
+        }
+        const indent =
+          line.indent === "lead" ? "pl-[2.4em]" : line.indent === "tail" ? "pl-[4.3em]" : "";
+        return (
+          <span key={i} className={`block ${indent} ${tone}`}>
+            {body}
+          </span>
+        );
+      })}
+    </>
+  );
+};
+
 export default function Services() {
   const services = useSiteContent()?.services;
 
@@ -114,7 +245,7 @@ export default function Services() {
   }));
   const ornamentSrc = services?.ornament ?? DEFAULT_ORNAMENT;
   const landscapeImage = `url("${services?.landscape ?? DEFAULT_LANDSCAPE}")`;
-  const headingOverride = services?.heading;
+  const headingText = services?.heading?.trim() || DEFAULT_HEADING;
 
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -368,17 +499,7 @@ export default function Services() {
           className="mx-auto max-w-[800px] text-center font-light leading-[1.3] text-[#1D222E] drop-shadow-none text-[31px] sm:text-[42px] whitespace-pre-wrap"
           style={{ fontFamily: "var(--font-manrope-stack)", fontWeight: 300 }}
         >
-          {headingOverride ?? (
-            <>
-              {`Your website is the first impression for `}
-              <span className="inline-block align-middle mx-2 w-[2.8em] h-[1em] relative overflow-hidden rounded-[2em] top-[-0.1em]">
-                <Image src={ornamentSrc} alt="ornament" fill className="object-cover" />
-              </span>
-              {` every client `}
-              <span className="text-[#858EA3]">you will ever have.</span>
-              {`It should be worth having.`}
-            </>
-          )}
+          <StructuredHeading text={headingText} ornamentSrc={ornamentSrc} stacked={false} />
         </div>
 
         <div
@@ -435,17 +556,7 @@ export default function Services() {
             className="mb-[7vh] text-left text-[clamp(28px,2.55vw,calc(48px*var(--fluid-scale)))] font-light leading-[1.3] text-[#1D222E] drop-shadow-none whitespace-pre-wrap max-w-[calc(1000px*var(--fluid-scale))]"
             style={{ fontFamily: "var(--font-manrope-stack)", fontWeight: 300 }}
           >
-            {headingOverride ?? (
-              <>
-                {`            Your website is the \nfirst impression `}
-                <span className="inline-block align-middle mx-[0.3em] w-[2.8em] h-[1em] relative overflow-hidden rounded-[2em] top-[-0.1em]">
-                  <Image src={ornamentSrc} alt="ornament" fill className="object-cover" />
-                </span>
-                {` for every client \n`}
-                <span className="text-[#858EA3]">you will ever have.</span>
-                {` \n                     It should be worth having.`}
-              </>
-            )}
+            <StructuredHeading text={headingText} ornamentSrc={ornamentSrc} stacked />
           </h2>
 
           {/* One hit target for the whole deck rather than three per-card

@@ -5,7 +5,14 @@ export const services = defineType({
   title: "Services Section",
   type: "document",
   fields: [
-    defineField({ name: "heading", title: "Heading", type: "text", rows: 3 }),
+    defineField({
+      name: "heading",
+      title: "Heading",
+      type: "text",
+      rows: 4,
+      description:
+        "One line per line (4 lines reads best). The layout is automatic: line 1 is indented, the last line indented further, the second-to-last line is grey. Type [img] where the ornament pill should sit; without it, the pill goes mid-way through line 2.",
+    }),
     defineField({
       name: "ornament",
       title: "Ornament Image",
