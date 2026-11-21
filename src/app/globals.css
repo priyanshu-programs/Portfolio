@@ -823,168 +823,120 @@ body.is-transitioning {
 }
 
 /* ── Landing Intro (home intro, plays on every load of /) ─────────────
-   Standalone overlay driven by LandingIntro.tsx, no animation library: one
-   requestAnimationFrame loop writes every transform below directly.
-
-   1. While the site's own photo tiles load they are dealt into a slowly spinning
-      ring around a percentage counter.
-   2. At 100% each object flies from its ring slot to a letter of "Welcome" on
-      an eased arc, then springs back into the letter, left to right.
-   3. Hovering the word turns the letters under the pointer back into objects.
-   4. The word lifts away, "© name" appears at the nav's spot, and the navy
-      veil pulls up like a shutter; the hero's own entrance plays once it has
-      cleared (LANDING_INTRO_DONE_EVENT). */
+   Driven by LandingIntro.tsx: a cream stage (the hero's own background) with
+   a "( ◌ )" spinner and a percent counter. The spinner turns in CSS from the
+   pre-paint frame; at 100% the loader and stage fade and the hero's pieces
+   land onto the same cream (LANDING_INTRO_DONE_EVENT). */
 .landing-intro-stage {
   position: fixed;
   inset: 0;
   z-index: 11000;
+  display: grid;
+  place-items: center;
+  background: var(--color-cream);
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  /* The veil is the dark field and its own child, so the shutter can travel
-     past the top edge; `overflow: hidden` is what clips it there. */
-  isolation: isolate;
-  overflow: hidden;
-}
-
-/* The dark field. Animated only through `transform` (the shutter). */
-.landing-intro-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  /* The site's own navy (the "Open to projects" pill), not a one-off dark. */
-  background: var(--color-ink);
-  will-change: transform;
 }
 
 /* Pre-paint cover. `html.intro-armed` is stamped by the parser-blocking script
-   in the root layout (src/lib/landingIntroArm.ts), so the stage is dark and
-   covering at the very first painted frame — before React hydrates. These
-   match the inline styles LandingIntro writes when it takes over, so the
-   handoff changes nothing on screen. The ring items and the word start hidden
-   in static CSS, so the first frame is just the field and "0%". */
+   in the root layout (src/lib/landingIntroArm.ts), so the stage is covering at
+   the very first painted frame — before React hydrates. These match the inline
+   styles LandingIntro writes when it takes over. */
 html.intro-armed .landing-intro-stage {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
 }
 
-/* Ring, counter and word all share the stage's centre. */
-.lt-center {
+/* Mirrors the hero's ambient glow (Hero.tsx glowRef): same box, same
+   gradient, same glow-breathe animation (which owns its transform/opacity). */
+.lt-glow {
   position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
+  left: 50%;
+  top: 55%;
+  width: 60vw;
+  height: 60vw;
+  max-width: 700px;
+  max-height: 700px;
+  border-radius: 9999px;
   pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(119, 0, 0, 0.12) 0%,
+    rgba(255, 252, 250, 0) 70%
+  );
 }
 
-.lt-ring {
+.lt-loader {
   position: relative;
-  width: 0;
-  height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  color: var(--color-ink);
+  /* Fades only (opacity from JS); never moved or scaled. */
+  will-change: opacity;
 }
 
-.lt-ring-item {
-  position: absolute;
-  /* Preflight caps img at max-width:100% — of a zero-width ring. */
-  max-width: none;
-  left: 0;
-  top: 0;
-  /* 3:4 photo tiles, the same frame the site uses for its own photography. */
-  --lt-tile: clamp(40px, 5.4vw, 76px);
-  width: var(--lt-tile);
-  height: calc(var(--lt-tile) * 4 / 3);
-  margin: calc(var(--lt-tile) * -2 / 3) 0 0 calc(var(--lt-tile) / -2);
-  object-fit: cover;
-  border-radius: 6px;
-  outline: 1px solid rgb(255 252 250 / 0.12);
-  outline-offset: -1px;
-  transform: scale(0);
+.lt-spin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lt-paren {
+  font-family: var(--font-manrope-stack);
+  font-size: 45px;
+  font-weight: 500;
+  line-height: 1;
+  /* Optically centre the brackets on the ring (they sit low in the em). */
+  transform: translateY(-0.06em);
+}
+
+/* A fixed, whole-pixel square turning about its own centre on the
+   compositor. Rotating the <svg> itself (an inline replaced box at a
+   fractional offset) wobbled. */
+.lt-spinner {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  transform-origin: 50% 50%;
+  animation: lt-spin 0.9s linear infinite;
   will-change: transform;
-  user-select: none;
-  -webkit-user-drag: none;
+}
+
+.lt-spinner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lt-spinner circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  /* About three quarters of the ring: circumference 2π·9 ≈ 56.5. */
+  stroke-dasharray: 40 56.5;
+}
+
+@keyframes lt-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .lt-count {
   margin: 0;
-  font-family: var(--font-helv, var(--font-manrope-stack));
-  font-size: clamp(2rem, 5vw, 3.75rem);
-  font-weight: 300;
+  font-family: var(--font-manrope-stack);
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--color-cream);
-}
-
-/* The headline, in the site's own Manrope (the site is Manrope-only). */
-.lt-word {
-  display: flex;
-  align-items: baseline;
-  font-family: var(--font-manrope-stack);
-  font-size: clamp(3.5rem, min(17vw, 28vh), 15rem);
-  /* Light, like the hero's own copy. */
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--color-cream);
-  white-space: nowrap;
-  visibility: hidden;
-}
-
-.lt-letter {
-  position: relative;
-  display: inline-block;
-}
-
-.lt-glyph {
-  display: inline-block;
-  transform-origin: 50% 62%;
-  transform: scale(0);
-  will-change: transform, opacity;
-}
-
-/* The photo tile: 1em tall, 3:4, centred on its glyph. */
-.lt-obj {
-  position: absolute;
-  /* Wider than narrow glyphs like "l"; preflight would cap it to the letter. */
-  max-width: none;
-  left: 50%;
-  top: 50%;
-  width: 0.75em;
-  height: 1em;
-  margin: -0.5em 0 0 -0.375em;
-  object-fit: cover;
-  border-radius: 0.05em;
-  outline: 1px solid rgb(255 252 250 / 0.12);
-  outline-offset: -1px;
-  transform: scale(0);
-  will-change: transform;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* "© name" in the top-left corner for the whole preloader, at the nav label's
-   exact spot, inside the veil so it rides up with the shutter. Visible in
-   static CSS, so it is there from the pre-paint frame. Offsets and size match
-   the nav (text-nav utility). */
-.lt-mark {
-  position: absolute;
-  left: 24px;
-  top: calc(32.8px * var(--fluid-scale));
-  margin: 0;
-  font-family: var(--font-manrope-stack);
-  font-size: calc(19.36px * var(--fluid-scale));
-  font-weight: 363;
-  letter-spacing: -0.01em;
-  color: var(--color-cream);
-}
-
-@media (min-width: 768px) {
-  .lt-mark {
-    left: 40px;
-    top: calc(43.6px * var(--fluid-scale));
-  }
 }
 
 /* The intro is skipped entirely under reduced motion (LandingIntro.tsx returns

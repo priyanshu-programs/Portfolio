@@ -1,14 +1,8 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- the intro writes transforms to
-   these images every frame and measures them for the ring→letter flight;
-   next/image's wrapper and lazy machinery would only get in the way, and the
-   assets are tiny pre-sized WebPs. */
-
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect } from "react";
 import { INTRO_ARMED_CLASS } from "@/lib/landingIntroArm";
-import { useSiteContent } from "@/components/ContentProvider";
 
 declare global {
   interface Window {
@@ -21,12 +15,12 @@ declare global {
   }
 }
 
-/** Fires (on `window`) once the shutter has fully lifted — or when the intro is
- *  skipped — so the hero can play its entrance alongside the wipe. */
+/** Fires (on `window`) as the loader fades — or when the intro is skipped —
+ *  so the hero plays its entrance onto the same cream. */
 export const LANDING_INTRO_DONE_EVENT = "landing-intro:done";
 
-/** Attribute on the hero's portrait wrapper. Kept as a public marker; the
- *  intro no longer reads it, but the hero still stamps it. */
+/** Attribute on the hero's portrait wrapper. The intro waits for the image in
+ *  it to decode, so the portrait is ready to land when the loader leaves. */
 export const HERO_PORTRAIT_ATTR = "data-hero-portrait";
 
 /**
@@ -60,86 +54,35 @@ export function shouldPlayLandingIntro(): boolean {
   return true;
 }
 
-/* ── Content ─────────────────────────────────────────────────────────── */
-
-const WORD = "Greetings";
-
-/** The site's own photography, as 240x320 tiles (3:4, the frame the site
- *  uses everywhere). Built from public/images/{preloader-*,menu-*,about-1}.
- *  The first WORD.length fly into letters; the rest only decorate the ring. */
-const OBJECTS = Array.from({ length: 9 }, (_, i) => ({
-  src: `/images/intro/tile-${i + 1}.webp`,
-}));
+/* ── The sequence ────────────────────────────────────────────────────────
+   A cream stage (the hero's own background) with a small "( ◌ )" spinner and
+   a percent counter under it. The spinner turns in CSS from the pre-paint
+   frame; the counter climbs while the portrait decodes and the fonts land.
+   At 100% the loader fades, the stage fades with it, and the hero's pieces —
+   portrait, nav, heading, marquee, pill — land onto the same cream. No colour
+   change and no wipe: the loader just leaves and the page arrives.
+   (Owner's pick on 2026-11-21, after rejecting the "Greetings" word + dive
+   and a portrait-window version.) */
 
 /* ── Timing (ms) ─────────────────────────────────────────────────────── */
 
 /** The counter never climbs faster than this (percent per second), so a warm
  *  cache still reads as a load rather than a flash of "100%". */
-const COUNT_RATE = 85;
-/** Give up on slow images after this and fly with whatever arrived. */
+const COUNT_RATE = 110;
+/** Give up waiting on the portrait / fonts after this. */
 const LOAD_TIMEOUT_MS = 4000;
-const HOLD_AT_100_MS = 260;
-const FLY_STAGGER_MS = 75;
-const FLY_MS = 820;
-/** After an object lands, how long it sits before springing into its glyph. */
-const LAND_REST_MS = 140;
-/** How long the settled word waits (hover to reveal objects) before leaving. */
-const PLAY_MS = 2200;
-const EXIT_STAGGER_MS = 35;
-const EXIT_MS = 650;
-/** Shutter starts this long after the word begins lifting (overlapping it). */
-const SHUTTER_OVERLAP_MS = 380;
-const SHUTTER_MS = 1000;
-/** Hero entrance cue, this far into the shutter (it plays under the veil). */
-const HERO_CUE_MS = 250;
-
-/* ── Spring + easing ─────────────────────────────────────────────────── */
+const HOLD_AT_100_MS = 180;
+/** The spinner + counter fading out. */
+const LOADER_OUT_MS = 380;
+/** A beat of empty cream between the loader leaving and the hero landing.
+ *  The stage is then removed outright — it is cream over a cream page whose
+ *  pieces are all pre-hidden, so that is invisible — and the hero is cued.
+ *  Cueing it while the stage was still fading put most of each masked rise
+ *  behind a translucent cover, which read as a fade (owner, 2026-11-21). */
+const EMPTY_BEAT_MS = 80;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const smoothstep = (e0: number, e1: number, x: number) => {
-  const t = clamp((x - e0) / (e1 - e0), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-/** CSS-style cubic-bezier(x1, y1, x2, y2) as a function of t. */
-const cubicBezier = (x1: number, y1: number, x2: number, y2: number) => {
-  const bez = (t: number, a: number, b: number) =>
-    3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  return (x: number) => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    // Bisect for the t whose x matches; 20 steps is sub-pixel.
-    let lo = 0;
-    let hi = 1;
-    for (let k = 0; k < 20; k++) {
-      const mid = (lo + hi) / 2;
-      if (bez(mid, x1, x2) < x) lo = mid;
-      else hi = mid;
-    }
-    return bez((lo + hi) / 2, y1, y2);
-  };
-};
-/** The shutter: leaves without a dead start, lands on a long soft tail.
- *  (The old easeInOutQuart barely moved for its first ~0.3s, which read as a
- *  pause between the word leaving and the page arriving.) */
-const easeShutter = cubicBezier(0.45, 0, 0.15, 1);
-
-/** One spring step: v += ((target - a) * 240 - v * DAMPING) * dt; a += v * dt.
- *  DAMPING 26 is near-critical: it settles like the site's power3.out eases
- *  rather than bouncing (the original 19 overshot visibly).
- *  Sub-stepped at 1/120s so a long frame can't blow up explicit Euler. */
-const DAMPING = 26;
-const stepSpring = (s: { a: number; v: number; target: number }, dt: number) => {
-  let left = dt;
-  while (left > 0) {
-    const h = Math.min(left, 1 / 120);
-    s.v += ((s.target - s.a) * 240 - s.v * DAMPING) * h;
-    s.a += s.v * h;
-    left -= h;
-  }
-};
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /* ── Viewport lock (unchanged contract with globals.css) ─────────────── */
 
@@ -173,11 +116,9 @@ const unlockViewport = () => {
   window.removeEventListener("keydown", preventKeyScroll);
 };
 
-type Phase = "load" | "hold" | "fly" | "play" | "exit" | "shutter" | "done";
+type Phase = "load" | "exit" | "done";
 
 export default function LandingIntro() {
-  const name = useSiteContent()?.settings?.name ?? "Priyanshu Roy";
-
   useEffect(() => {
     const announceDone = () => {
       window.dispatchEvent(new CustomEvent(LANDING_INTRO_DONE_EVENT));
@@ -193,36 +134,17 @@ export default function LandingIntro() {
     }
 
     const stage = document.querySelector<HTMLElement>("[data-lt-stage]");
-    const veil = stage?.querySelector<HTMLElement>("[data-lt-veil]");
+    const loader = stage?.querySelector<HTMLElement>("[data-lt-loader]");
     const count = stage?.querySelector<HTMLElement>("[data-lt-count]");
-    const word = stage?.querySelector<HTMLElement>("[data-lt-word]");
-    const ringItems = Array.from(
-      stage?.querySelectorAll<HTMLImageElement>("[data-lt-ring-item]") ?? []
-    );
-    const letterEls = Array.from(
-      stage?.querySelectorAll<HTMLElement>("[data-lt-letter]") ?? []
+    const portrait = document.querySelector<HTMLImageElement>(
+      `[${HERO_PORTRAIT_ATTR}] img`
     );
 
-    if (!stage || !veil || !count || !word || !letterEls.length) {
+    if (!stage || !loader || !count) {
       disarmCover();
       requestAnimationFrame(announceDone);
       return;
     }
-
-    const letters = letterEls.map((el, i) => ({
-      el,
-      glyph: el.querySelector<HTMLElement>("[data-lt-glyph]")!,
-      obj: el.querySelector<HTMLElement>("[data-lt-obj]")!,
-      objIndex: i % OBJECTS.length,
-      /* Spring state: 0 = letter, 1 = object. Starts as the object — the
-         flight delivers it, then it springs back into the glyph. */
-      s: { a: 1, v: 0, target: 1 },
-      // Flight from the ring, measured at the moment it starts.
-      fly: null as null | { dx: number; dy: number; s0: number; arc: number },
-      flyStart: 0,
-      landed: false,
-      exitStart: 0,
-    }));
 
     window.__landingIntroPlayed = true;
     let cancelled = false;
@@ -234,50 +156,41 @@ export default function LandingIntro() {
     stage.style.visibility = "visible";
     stage.style.opacity = "1";
     stage.style.pointerEvents = "auto";
-    // Inline styles now hold the cover; the pre-paint class can go (its
-    // failsafe timeout is shorter than this sequence).
+    // Inline styles now hold the cover; the pre-paint class can go.
     disarmCover();
 
-    /* ── Loading: count images in, deal each into the ring as it lands ── */
-    const loaded = ringItems.map(() => false);
-    const deal = ringItems.map(() => ({ a: 0, v: 0, target: 0 }));
-    const onLoad = (i: number) => () => {
-      loaded[i] = true;
-      deal[i].target = 1;
-    };
-    const listeners: Array<() => void> = [];
-    ringItems.forEach((img, i) => {
-      if (img.complete && img.naturalWidth) {
-        onLoad(i)();
-        return;
-      }
-      const done = onLoad(i);
-      img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", done, { once: true });
-      listeners.push(() => {
-        img.removeEventListener("load", done);
-        img.removeEventListener("error", done);
-      });
+    /* ── Readiness: the portrait decoded (so it can land without a decode
+       hitch) and the webfonts in (the hero's type lands with it). ── */
+    let portraitReady = !portrait;
+    let fontsReady = !document.fonts;
+    if (portrait) {
+      const whenLoaded =
+        portrait.complete && portrait.naturalWidth
+          ? Promise.resolve()
+          : new Promise<void>((res) => {
+              portrait.addEventListener("load", () => res(), { once: true });
+              portrait.addEventListener("error", () => res(), { once: true });
+            });
+      whenLoaded
+        .then(() => portrait.decode?.())
+        .catch(() => {})
+        .then(() => {
+          portraitReady = true;
+        });
+    }
+    document.fonts?.ready.then(() => {
+      fontsReady = true;
     });
     const timeout = window.setTimeout(() => {
-      loaded.fill(true);
-      deal.forEach((d) => (d.target = 1));
+      portraitReady = true;
+      fontsReady = true;
     }, LOAD_TIMEOUT_MS);
-
-    /* ── Pointer ──────────────────────────────────────────────────────── */
-    let pointerX = -1e5;
-    let pointerY = -1e5;
-    const onPointerMove = (e: PointerEvent) => {
-      pointerX = e.clientX;
-      pointerY = e.clientY;
-    };
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
 
     let phase: Phase = "load";
     let phaseStart = performance.now();
     let last = phaseStart;
-    let shown = 0; // displayed percent
-    let ringAngle = 0;
+    let hitFull = 0; // when the counter reached 100
+    let shown = 0;
 
     const setPhase = (p: Phase, now: number) => {
       phase = p;
@@ -296,193 +209,33 @@ export default function LandingIntro() {
       });
     };
 
-    const startFlight = (now: number) => {
-      word.style.visibility = "visible";
-      letters.forEach((L, i) => {
-        L.flyStart = now + i * FLY_STAGGER_MS;
-      });
-    };
-
-    /** Measure the ring slot and the letter's resting object box, so the
-     *  object can start exactly where (and as big as) its ring item is. */
-    const measureFlight = (L: (typeof letters)[number]) => {
-      const ringEl = ringItems[L.objIndex];
-      const from = ringEl.getBoundingClientRect();
-      const box = L.el.getBoundingClientRect();
-      const em = parseFloat(getComputedStyle(L.el).fontSize) || 100;
-      const toX = box.left + box.width / 2;
-      const toY = box.top + box.height / 2;
-      const dx = from.left + from.width / 2 - toX;
-      const dy = from.top + from.height / 2 - toY;
-      ringEl.style.visibility = "hidden";
-      return {
-        dx,
-        dy,
-        s0: from.width / em,
-        // Lift proportional to the distance travelled, always upward.
-        arc: Math.min(220, Math.hypot(dx, dy) * 0.35),
-      };
-    };
-
     const tick = (now: number) => {
       if (cancelled) return;
       sawFrame = true;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const t = now - phaseStart;
-
-      /* Ring: slow spin, each item dealt out on its own spring. */
-      if (phase === "load" || phase === "hold" || phase === "fly") {
-        ringAngle += dt * 0.25;
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const radius = Math.min(vw * 0.3, vh * 0.3, 300);
-        const n = ringItems.length;
-        ringItems.forEach((img, i) => {
-          const d = deal[i];
-          stepSpring(d, dt);
-          const ang = ringAngle + (i / n) * Math.PI * 2 - Math.PI / 2;
-          const r = radius * d.a;
-          img.style.transform = `translate(${Math.cos(ang) * r}px, ${
-            Math.sin(ang) * r
-          }px) rotate(${Math.sin(ang * 2 + i) * 4}deg) scale(${Math.max(0, d.a)})`;
-        });
-      }
 
       if (phase === "load") {
-        const done = loaded.filter(Boolean).length;
-        const target = (done / loaded.length) * 100;
-        // Wall-clock, not accumulated dt: dropped frames must not stretch it.
-        shown = Math.max(shown, Math.min(target, (t / 1000) * COUNT_RATE));
+        // Count toward 90 until everything is in, then on to 100.
+        const target = portraitReady && fontsReady ? 100 : 90;
+        shown = Math.min(target, shown + COUNT_RATE * dt);
         count.textContent = `${Math.floor(shown)}%`;
+
         if (shown >= 100) {
-          count.textContent = "100%";
-          setPhase("hold", now);
-        }
-      } else if (phase === "hold") {
-        if (t >= HOLD_AT_100_MS) {
-          setPhase("fly", now);
-          startFlight(now);
+          if (!hitFull) hitFull = now;
+          if (now - hitFull >= HOLD_AT_100_MS) setPhase("exit", now);
         }
       }
 
-      if (phase === "fly" || phase === "hold") {
-        // Counter fades as the objects leave; spare ring items shrink away.
-        const k = phase === "fly" ? clamp(t / 300, 0, 1) : 0;
-        count.style.opacity = String(1 - k);
-        count.style.transform = `scale(${1 - 0.15 * k})`;
-        if (phase === "fly") {
-          for (let i = letters.length; i < ringItems.length; i++) {
-            deal[i].target = 0;
-          }
-        }
-      }
-
-      /* Letters. */
-      let allSettled = phase !== "load" && phase !== "hold";
-
-      // Objects only show where the pointer hovers the word.
-      const lensX = phase === "play" ? pointerX : -1e5;
-      const lensY = phase === "play" ? pointerY : -1e5;
-
-      letters.forEach((L, i) => {
-        if (phase === "fly" && !L.landed) {
-          if (now < L.flyStart) {
-            // Waiting its turn: stay invisible (the ring item still shows).
-            L.obj.style.transform = "scale(0)";
-            L.glyph.style.transform = "scale(0)";
-            allSettled = false;
-            return;
-          }
-          if (!L.fly) L.fly = measureFlight(L);
-          const p = clamp((now - L.flyStart) / FLY_MS, 0, 1);
-          const e = easeInOutCubic(p);
-          const { dx, dy, s0, arc } = L.fly;
-          const x = lerp(dx, 0, e);
-          const y = lerp(dy, 0, e) - arc * Math.sin(Math.PI * e);
-          const sc = lerp(s0, 1, e);
-          // Ends on the resting tilt the spring branch below writes at a = 1.
-          const rot = lerp(i % 2 ? 6 : -6, Math.sin(i * 1.7) * 3, e);
-          L.obj.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
-          L.glyph.style.transform = "scale(0)";
-          if (p >= 1) L.landed = true;
-          allSettled = false;
-          return;
-        }
-
-        if (phase === "fly" && L.landed && now >= L.flyStart + FLY_MS + LAND_REST_MS) {
-          L.s.target = 0; // spring back into the letter, left to right
-        }
-
-        if (phase === "play") {
-          const pt = t / 1000;
-          // Lens: smoothstep of distance to the pointer, radius about 1em.
-          const r = L.el.getBoundingClientRect();
-          const em = r.height || 100;
-          const dist = Math.hypot(r.left + r.width / 2 - lensX, r.top + r.height / 2 - lensY);
-          const lens = (1 - smoothstep(em * 0.35, em * 1.05, dist)) * smoothstep(0, 0.3, pt);
-          L.s.target = lens;
-        }
-        if (phase === "exit" || phase === "shutter") L.s.target = 0;
-
-        stepSpring(L.s, dt);
-        const a = L.s.a;
-        if (Math.abs(L.s.v) > 0.02 || Math.abs(L.s.target - a) > 0.01) allSettled = false;
-
-        let lift = 0;
-        let fade = 1;
-        if (phase === "exit" || phase === "shutter") {
-          const p = clamp((now - L.exitStart) / EXIT_MS, 0, 1);
-          // In-out, not ease-in: the letters glide off rather than snapping
-          // away at the end.
-          const e = easeInOutCubic(p);
-          lift = e;
-          fade = 1 - e;
-        }
-
-        const g = clamp(1 - a, 0, 1.3);
-        L.glyph.style.transform = `translateY(${-lift * 0.9}em) scale(${g})`;
-        L.glyph.style.opacity = String(fade);
-        const tilt = Math.sin(i * 1.7) * 3 * a;
-        // The near-critical spring creeps toward 0; snap the tail so a ~1%
-        // tile doesn't sit inside the glyph as a speck.
-        const objScale = a < 0.02 ? 0 : a;
-        L.obj.style.transform = `translateY(${-lift * 0.9}em) rotate(${tilt}deg) scale(${objScale})`;
-        L.obj.style.opacity = String(fade);
-      });
-
-      /* Phase transitions after the letters. */
-      if (phase === "fly" && allSettled && letters.every((L) => L.landed)) {
-        setPhase("play", now);
-      } else if (phase === "play" && t >= PLAY_MS) {
-        setPhase("exit", now);
-        letters.forEach((L, i) => (L.exitStart = now + i * EXIT_STAGGER_MS));
-      } else if (phase === "exit" && t >= SHUTTER_OVERLAP_MS) {
-        // The shutter starts while the letters are still lifting, so there
-        // is no dead beat between the word leaving and the page arriving.
-        setPhase("shutter", now);
-      }
-
-      if (phase === "shutter") {
-        /* Measured from phaseStart HERE, not with the `t` read at the top of
-           the tick: on the frame that switches exit → shutter, `t` is still
-           the time since the EXIT began, which threw the shutter most of the
-           way up for one frame and flashed the homepage. */
+      if (phase === "exit") {
         const st = now - phaseStart;
-        const p = clamp(st / SHUTTER_MS, 0, 1);
-        // Fixed decimals: tiny eased values otherwise print as "-1.3e-06".
-        veil.style.transform = `translate3d(0, ${(-100 * easeShutter(p)).toFixed(3)}%, 0)`;
-        /* The hero's entrance starts a beat into the lift and plays UNDER the
-           veil (Hero no longer raises its elements above the stage), so the
-           shutter uncovers them already moving instead of making them wait
-           for the full lift. */
-        if (!didAnnounce && st >= HERO_CUE_MS) {
-          didAnnounce = true;
-          announceDone();
-        }
-        if (p >= 1) {
+        const l = easeOut(clamp(st / LOADER_OUT_MS, 0, 1));
+        loader.style.opacity = String(1 - l);
+        if (st >= LOADER_OUT_MS + EMPTY_BEAT_MS) {
           setPhase("done", now);
           finish();
+          didAnnounce = true;
+          announceDone();
           return;
         }
       }
@@ -496,8 +249,6 @@ export default function LandingIntro() {
       cancelled = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(timeout);
-      listeners.forEach((off) => off());
-      window.removeEventListener("pointermove", onPointerMove);
       // Dev StrictMode's phantom pass never gets a frame: hand the claim back
       // so the real mount plays. A later teardown keeps it (no replay on a
       // soft navigation back to `/`).
@@ -514,58 +265,41 @@ export default function LandingIntro() {
   // `data-nosnippet` keeps the preloader's text out of search snippets.
   return (
     <div className="landing-intro-stage" data-lt-stage aria-hidden="true" data-nosnippet>
-      <div className="landing-intro-veil" data-lt-veil>
-        <p className="lt-mark" data-lt-mark>
-          © {name}
-        </p>
-      </div>
-
-      <div className="lt-center">
-        <div className="lt-ring">
-          {OBJECTS.map((o) => (
-            <img
-              key={o.src}
-              src={o.src}
-              alt=""
-              width={240}
-              height={320}
-              decoding="async"
-              fetchPriority="high"
-              className="lt-ring-item"
-              data-lt-ring-item
-              draggable={false}
-            />
-          ))}
+      {/* The hero's background, layer for layer (Hero.tsx is the reference):
+          cream (the stage's own fill), the breathing warm glow with the same
+          geometry and gradient, and the global grain. The hero's copies sit
+          below this stage, so without these the loader read flatter than the
+          page it hands over to. Same CSS animation, started at the same first
+          paint, so the glow is in phase with the hero's at the swap. */}
+      <div className="lt-glow animate-glow-breathe" />
+      <div className="lt-loader" data-lt-loader>
+        <div className="lt-spin-row">
+          <span className="lt-paren">(</span>
+          {/* The wrapper turns, not the <svg>: a fixed square box rotating
+              about its own centre on the compositor, so the ring stays pinned. */}
+          <span className="lt-spinner">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          </span>
+          <span className="lt-paren">)</span>
         </div>
-      </div>
-
-      <div className="lt-center">
         <p className="lt-count" data-lt-count>
           0%
         </p>
       </div>
-
-      <div className="lt-center">
-        <div className="lt-word" data-lt-word>
-          {WORD.split("").map((ch, i) => (
-            <span key={i} className="lt-letter" data-lt-letter>
-              <span className="lt-glyph" data-lt-glyph>
-                {ch}
-              </span>
-              <img
-                src={OBJECTS[i % OBJECTS.length].src}
-                alt=""
-                width={240}
-                height={320}
-                className="lt-obj"
-                data-lt-obj
-                draggable={false}
-              />
-            </span>
-          ))}
-        </div>
-      </div>
-
+      {/* Same grain as Hero's NoiseOverlay (.noise-overlay), own filter id. */}
+      <svg className="noise-overlay" aria-hidden="true">
+        <filter id="lt-noise">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.65"
+            numOctaves="3"
+            stitchTiles="stitch"
+          />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#lt-noise)" />
+      </svg>
     </div>
   );
 }

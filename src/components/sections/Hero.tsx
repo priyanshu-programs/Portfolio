@@ -69,9 +69,12 @@ const Reveal = ({ children }: { children: string }) => (
     {children.split(" ").map((w, i) => (
       <span
         key={i}
-        className="reveal-word inline-block overflow-hidden align-bottom mr-[0.25em]"
+        // pb on the inner word puts descenders (the g in "Design Engineer")
+        // inside the clip mask at leading-[1.15]; the matching -mb keeps the
+        // margin box, and so the line spacing, unchanged.
+        className="reveal-word inline-block overflow-hidden align-bottom mr-[0.25em] -mb-[0.2em]"
       >
-        <span className="reveal-inner inline-block will-change-transform">
+        <span className="reveal-inner inline-block pb-[0.2em] will-change-transform">
           {w}
         </span>{" "}
       </span>
@@ -108,6 +111,7 @@ export default function Hero() {
   const marqueeRevealRef = useRef<HTMLDivElement>(null);
   const marqueeInnerRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLAnchorElement>(null);
+  const arrowRef = useRef<HTMLAnchorElement>(null);
   const introWrapRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
@@ -233,20 +237,34 @@ export default function Hero() {
       // Harmless reset regardless of path.
       gsap.set(frameRef.current, { clearProps: "clipPath" });
 
+      /* The portrait's own <img>, not its wrapper: the scroll parallax below
+         tweens the wrapper's `y`, and a scrubbed tween would record a
+         pre-hidden offset as its start value. */
+      const portraitImg = portraitRef.current?.querySelector("img") ?? null;
+
+      /* Nav items rise behind their own masks. A clip-path that tracks the
+         translate (inset-bottom = yPercent) shows each item only inside its
+         final box, so no wrapper markup is needed in TopNav. The blend lives
+         on the <nav> itself, so clipping its children leaves it intact. */
+      const navItems: Element[] = navRef.current
+        ? Array.from(navRef.current.querySelectorAll(":scope > span, :scope li"))
+        : [];
+      // The mobile "let's talk" arrow rises the same way. Its <svg>, not the
+      // link: the link carries its own difference blend.
+      const arrowSvg = arrowRef.current?.querySelector("svg");
+      if (arrowSvg) navItems.push(arrowSvg);
+
       if (playIntroEntrance) {
         /* ── Initial hidden states (first visit only) ──
-           The portrait is deliberately absent: LandingIntro fits its centre
-           panel onto this exact box and cross-fades into it, so the portrait
-           must already be at its final position and opacity when the intro
-           lands. Animating it here too would pop at the seam. */
-        // Main hero content starts inside the lower half of the dark field.
-        // It rises into place first; the veil follows that movement below.
-        // Keep the objects solid. They are hidden by the preloader's stacking
-        // layer until the push begins; opacity would make this read as a fade.
-        gsap.set(navRef.current, { y: 26, opacity: 0 });
-        gsap.set(marqueeInnerRef.current, { yPercent: 110 }); // Mask reveal for the marquee
-        gsap.set(pillRef.current, { x: -40, opacity: 0 });
-        gsap.set(introWrapRef.current, { y: 40, opacity: 0 });
+           The intro is a cream loader that fades onto this same cream; every
+           piece then lands with a masked rise — no fades (owner, 2026-11-21).
+           The portrait rises out of the section's bottom edge (the section's
+           overflow-hidden is its mask); the pill slides in from the
+           viewport's left edge; heading words and marquee were already masked. */
+        gsap.set(portraitImg, { yPercent: 100 });
+        gsap.set(navItems, { yPercent: 100, clipPath: "inset(0% 0% 100% 0%)" });
+        gsap.set(marqueeInnerRef.current, { yPercent: 110 });
+        gsap.set(pillRef.current, { xPercent: -100 });
         gsap.set(glowRef.current, { scale: 0.9, opacity: 0 });
         gsap.set(words ?? [], { yPercent: 110, opacity: 1 });
       }
@@ -262,6 +280,9 @@ export default function Hero() {
           gsap.set(frameRef.current, { clipPath: "inset(0% 0% 0% 0%)" });
           gsap.set(navRef.current, { y: 0, opacity: 1 });
           gsap.set(portraitRef.current, { y: 0, scale: 1, opacity: 1 });
+          gsap.set(portraitImg, { clearProps: "transform,opacity" });
+          gsap.set(navItems, { clearProps: "transform,clipPath" });
+          gsap.set(pillRef.current, { xPercent: 0 });
           gsap.set(marqueeRevealRef.current, { y: 0, opacity: 1 });
           gsap.set(pillRef.current, { x: 0, opacity: 1 });
           gsap.set(introWrapRef.current, { y: 0, opacity: 1 });
@@ -287,17 +308,27 @@ export default function Hero() {
             },
             0
           )
-          // No portrait tween: LandingIntro's fitted panel is what arrives in
-          // that slot, and it hands over an already-visible portrait.
           .to(
-            navRef.current,
-            { y: 0, opacity: 1, duration: 1.0, ease: "power3.out" },
+            portraitImg,
+            {
+              yPercent: 0,
+              duration: 1.4,
+              ease: "power4.out",
+              clearProps: "transform",
+            },
             0
           )
           .to(
-            introWrapRef.current,
-            { y: 0, opacity: 1, duration: 1.2, ease: "power3.out" },
-            0.1
+            navItems,
+            {
+              yPercent: 0,
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 1.0,
+              ease: "power3.out",
+              stagger: 0.05,
+              clearProps: "transform,clipPath",
+            },
+            0.15
           )
           .to(
             marqueeInnerRef.current,
@@ -306,8 +337,8 @@ export default function Hero() {
           )
           .to(
             pillRef.current,
-            { x: 0, opacity: 1, duration: 1.0, ease: "power3.out" },
-            0.2
+            { xPercent: 0, duration: 1.0, ease: "power3.out" },
+            0.25
           );
 
         if (words && words.length) {
@@ -578,6 +609,7 @@ export default function Hero() {
 
           {/* ── Mobile "Let's talk" arrow ─────────────── */}
           <Link
+            ref={arrowRef}
             href="/contact"
             aria-label="Open to projects, let's talk"
             className="lg:hidden absolute z-30 right-0 bottom-8 sm:bottom-10 px-6 sm:px-8 text-white mix-blend-difference"
