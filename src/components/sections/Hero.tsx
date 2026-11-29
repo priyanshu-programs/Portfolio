@@ -84,7 +84,7 @@ const Reveal = ({ children }: { children: string }) => (
 
 const DEFAULT_NAME = "Priyanshu Roy";
 const DEFAULT_HEADING = "AI Operator &\nFull Stack Developer";
-const DEFAULT_PARAGRAPH = "I design and build custom\nsoftware for businesses.";
+const DEFAULT_PARAGRAPH = "I'm Priyanshu Roy. I build\nAI systems and custom\nsoftware for businesses.";
 const DEFAULT_PILL = "Open to\nprojects";
 
 export default function Hero() {
