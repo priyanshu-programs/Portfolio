@@ -129,6 +129,11 @@ export default async function RootLayout({
   // schema.org wants an absolute URL either way.
   const personImage =
     content?.hero?.portrait ?? absoluteUrl("/images/hero-portrait.webp");
+  // Credentials already shown on /about. Hidden items stay out of the schema
+  // too, so the entity never claims more than the page does.
+  const awards = (content?.about?.achievements ?? [])
+    .filter((a) => !a.hidden && a.title?.trim())
+    .map((a) => a.title!.trim());
 
   /**
    * Person and WebSite, linked by @id so crawlers read them as one graph
@@ -160,6 +165,9 @@ export default async function RootLayout({
           "Answer engine optimization (AEO)",
           "Generative engine optimization (GEO)",
         ],
+        // No homeLocation on purpose: the owner works location-independent
+        // with clients worldwide and does not publish a city or country.
+        ...(awards.length ? { award: awards } : {}),
         ...(settings?.email ? { email: settings.email } : {}),
         ...(settings?.socials?.length
           ? { sameAs: settings.socials.map((s) => s.href).filter(Boolean) }

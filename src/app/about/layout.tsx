@@ -2,10 +2,12 @@ import type { Metadata, ResolvingMetadata } from "next";
 import { getSiteContent } from "@/lib/sanity/getSiteContent";
 import JsonLd from "@/components/JsonLd";
 import { graph, PERSON_ID, webPageNode } from "@/lib/schema";
+import { absoluteUrl } from "@/lib/siteUrl";
+import { PERSON_JOB_TITLE } from "@/lib/seo";
 
 const DEFAULT_TITLE = "About — Priyanshu Roy";
 const DEFAULT_DESCRIPTION =
-  "Meet Priyanshu Roy, a full stack developer and AI operator building business automations, custom software, websites, and brand identities.";
+  "Meet Priyanshu Roy, an AI operator and full stack developer building business automations, custom software, websites, and brand identities.";
 
 /**
  * The page itself is a client component (it owns a GSAP timeline), so it can't
@@ -69,7 +71,21 @@ export default async function AboutLayout({
               description: about?.seoDescription?.trim() || DEFAULT_DESCRIPTION,
               type: "ProfilePage",
             }),
-            mainEntity: { "@id": PERSON_ID },
+            // Inline, not a bare @id: Google's ProfilePage check needs
+            // mainEntity.name on this node and does not reliably follow an
+            // @id into the root layout's separate JSON-LD block (Search
+            // Console flagged "Missing field mainEntity").
+            mainEntity: {
+              "@type": "Person",
+              "@id": PERSON_ID,
+              name: content?.settings?.name?.trim() || "Priyanshu Roy",
+              url: absoluteUrl("/"),
+              jobTitle: PERSON_JOB_TITLE,
+              image: content?.hero?.portrait ?? absoluteUrl("/images/hero-portrait.webp"),
+              ...(content?.settings?.socials?.length
+                ? { sameAs: content.settings.socials.map((s) => s.href).filter(Boolean) }
+                : {}),
+            },
           },
         ])}
       />

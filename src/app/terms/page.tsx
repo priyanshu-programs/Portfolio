@@ -3,7 +3,8 @@ import LegalPage, { type LegalSection } from "@/components/sections/LegalPage";
 import { getSiteContent } from "@/lib/sanity/getSiteContent";
 
 const TITLE = "Terms of Use — Priyanshu Roy";
-const DESCRIPTION = "The terms that apply when you use this website.";
+const DESCRIPTION =
+  "The terms of use for priyanshuroy.com: how you may use the site and its content, how enquiries and project work are handled, and the limits of liability.";
 
 export const revalidate = 60;
 

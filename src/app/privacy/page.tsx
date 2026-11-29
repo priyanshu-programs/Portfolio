@@ -4,7 +4,7 @@ import { getSiteContent } from "@/lib/sanity/getSiteContent";
 
 const TITLE = "Privacy Policy — Priyanshu Roy";
 const DESCRIPTION =
-  "What this website collects, why, who handles it, and how to get it corrected or deleted.";
+  "How priyanshuroy.com handles your data: what the contact form collects and why, which services process it, how long it is kept, and how to have it corrected or deleted.";
 
 export const revalidate = 60;
 

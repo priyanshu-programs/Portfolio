@@ -11,6 +11,7 @@ import { useSiteContent } from "@/components/ContentProvider";
 import { caseStudyTheme } from "@/lib/color";
 import { FLATTEN_CLASS } from "@/lib/caseStudyAdvance";
 import ViewLiveCursor from "@/components/ui/ViewLiveCursor";
+import Link from "@/components/transition/SmartLink";
 import MagneticLivePill from "@/components/ui/MagneticLivePill";
 import type { CaseStudyContent } from "@/lib/sanity/types";
 
@@ -169,6 +170,22 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                 >
                   {project.services}
                 </span>
+                {/* Ties each case study back to the person (entity) page:
+                    answer engines asked "who designed vs who built" in every
+                    captured query (geo-research/REPORT.md). */}
+                <span
+                  className="mt-4 block font-medium text-[0.866rem] uppercase opacity-60"
+                  style={{ fontFamily: "var(--font-manrope-stack)" }}
+                >
+                  Designed &amp; built by:
+                </span>
+                <Link
+                  href="/about"
+                  className="mt-2 block font-medium text-[clamp(0.9375rem,1.4vw,calc(1.125rem*var(--fluid-scale)))] uppercase underline-offset-[0.2em] hover:underline"
+                  style={{ fontFamily: "var(--font-manrope-stack)" }}
+                >
+                  {name}
+                </Link>
               </div>
             )}
           </header>
@@ -255,8 +272,10 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
               <div className="fade-in-up space-y-[clamp(2rem,3vw,3rem)]">
                 {(
                   [
-                    ["Challenge", project.challenge],
-                    ["Approach", project.approach],
+                    // Question form: answer engines match headings to the
+                    // questions people ask about a project.
+                    ["What was the challenge?", project.challenge],
+                    ["How was it approached?", project.approach],
                   ] as const
                 ).map(([label, paragraphs]) =>
                   paragraphs?.length ? (

@@ -3,7 +3,7 @@ import { getSiteContent } from "@/lib/sanity/getSiteContent";
 
 const DEFAULT_TITLE = "Work — Priyanshu Roy";
 const DEFAULT_DESCRIPTION =
-  "Explore Priyanshu Roy's selected website design, web development, and visual design projects for businesses.";
+  "Selected projects by Priyanshu Roy, AI operator and full stack developer: custom websites, apps and brand design for clients worldwide, each with a case study.";
 
 /**
  * Same pattern as the about and contact layouts: /work/page.tsx is a client

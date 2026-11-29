@@ -4,6 +4,7 @@ import Hero from "@/components/sections/Hero";
 import AboutWork from "@/components/sections/AboutWork";
 import Services from "@/components/sections/Services";
 import Testimonials from "@/components/sections/Testimonials";
+import Faq from "@/components/sections/Faq";
 import CtaCollage from "@/components/sections/CtaCollage";
 import WorkCta from "@/components/work/WorkCta";
 import PageWrapper from "@/components/transition/PageWrapper";
@@ -32,6 +33,7 @@ export default function Home() {
             <Services />
           </div>
           <Testimonials />
+          <Faq />
           {/* Below `lg` the /work sign-off stands in for the collage. The
               wrapper keeps it off desktop screens during the hydration pass,
               which renders `isDesktop` as false. */}

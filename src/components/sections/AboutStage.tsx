@@ -5,6 +5,7 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useSiteContent } from "@/components/ContentProvider";
+import Link from "@/components/transition/SmartLink";
 import type { AboutParagraph, AboutSlot } from "@/lib/sanity/types";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -370,6 +371,11 @@ export default function AboutStage() {
                   {title}
                 </span>
               </span>
+              {/* The display word alone ("About") says nothing to a crawler
+                  or screen reader; the name completes the heading unseen. */}
+              {!/priyanshu/i.test(String(title ?? "")) && (
+                <span className="sr-only"> Priyanshu Roy</span>
+              )}
             </h1>
 
             <div
@@ -394,6 +400,22 @@ export default function AboutStage() {
                   </div>
                 ) : null,
               )}
+              {/* The About page linked to no project at all. These two are the
+                  owner's chosen showcase pieces. */}
+              <p
+                className="max-w-[38ch] text-ink"
+                style={{ fontSize: "clamp(1rem, 1.15vw, calc(1.2rem * var(--fluid-scale)))", lineHeight: 1.5 }}
+              >
+                Recent work:{" "}
+                <Link href="/work/a2-studios" className="underline decoration-muted underline-offset-[0.2em] hover:decoration-ink">
+                  A2 Studios
+                </Link>{" "}
+                and{" "}
+                <Link href="/work/pujogo" className="underline decoration-muted underline-offset-[0.2em] hover:decoration-ink">
+                  PujoGo
+                </Link>
+                .
+              </p>
             </div>
           </div>
 
