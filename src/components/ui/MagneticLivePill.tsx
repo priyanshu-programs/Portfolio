@@ -29,11 +29,11 @@ const Arrow = () => (
 );
 
 /**
- * The case study's "View live" pill. On a fine pointer, the cursor disappears
- * and becomes the pill's fill: a cursor-sized disc is born where the pointer
- * entered and floods the pill, the pill leans toward the pointer, and on leave
- * the disc shrinks back to cursor size at the exit point as the native arrow
- * returns. Touch, reduced motion and keyboard focus get a plain CSS fill
+ * The case study's "View live" pill. On a fine pointer, a cursor-sized disc is
+ * born where the pointer entered and floods the pill, the pill leans toward the
+ * pointer, and on leave the disc shrinks back to cursor size at the exit point.
+ * The native cursor stays visible throughout (the owner asked for it back).
+ * Touch, reduced motion and keyboard focus get a plain CSS fill
  * (`.live-pill` in globals.css), keyed off the absence of `data-magnetic`.
  *
  * Inner nodes are found by `data-*` attribute, not per-node refs: the repo's
@@ -103,7 +103,6 @@ export default function MagneticLivePill({
 
     const onEnter = (e: PointerEvent) => {
       const { lx, ly } = locate(e);
-      pill.classList.add("cursor-none");
       pill.dataset.active = "";
       gsap.killTweensOf(fill, "scale,opacity");
       gsap.set(fill, { x: lx, y: ly, scale: CURSOR_SIZE / diameter, opacity: 1 });
@@ -129,7 +128,6 @@ export default function MagneticLivePill({
     const onLeave = (e: PointerEvent) => {
       const { lx, ly } = locate(e);
       delete pill.dataset.active;
-      pill.classList.remove("cursor-none");
       gsap.killTweensOf(fill);
       // Collapse back to cursor size at the exit point, then vanish.
       gsap.to(fill, {
@@ -162,7 +160,6 @@ export default function MagneticLivePill({
       pill.removeEventListener("pointerleave", onLeave);
       gsap.killTweensOf([pill, content, fill, arrowOut, arrowIn]);
       gsap.set([pill, content], { clearProps: "transform" });
-      pill.classList.remove("cursor-none");
       delete pill.dataset.magnetic;
       delete pill.dataset.active;
     };

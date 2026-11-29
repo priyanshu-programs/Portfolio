@@ -76,12 +76,22 @@ export default function Footer() {
               </p>
               <p className="text-[clamp(1.0625rem,4.7vw,22px)]">{timezone}</p>
             </div>
-            <a
-              href={`mailto:${email}`}
-              className="text-[clamp(0.875rem,4.6vw,22px)] hover:opacity-70 transition-opacity"
-            >
-              {email}
-            </a>
+            <div className="flex flex-col items-start sm:items-end gap-y-3">
+              <div className="flex gap-x-6 text-[15px]">
+                <Link href="/privacy" className="py-1 hover:opacity-70 transition-opacity">
+                  Privacy
+                </Link>
+                <Link href="/terms" className="py-1 hover:opacity-70 transition-opacity">
+                  Terms
+                </Link>
+              </div>
+              <a
+                href={`mailto:${email}`}
+                className="text-[clamp(0.875rem,4.6vw,22px)] hover:opacity-70 transition-opacity"
+              >
+                {email}
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -90,23 +100,22 @@ export default function Footer() {
           matches the dark card wrapper above so the signature fits between
           the card's left/right margins at every viewport width.
 
-          The font size has NO floor, deliberately. "Priyanshu Roy" in Citadel
-          Script is 5.037em wide (exact: GPOS kerning applies to none of its
-          pairs), so any floor F clips once the viewport drops below
-          F*5.037 + padding — which is what a 112px floor paired with a 24vw
-          term did here. 24vw also demanded 121% of the viewport on its own,
+          The font size has NO floor, deliberately. "Priyanshu Roy" in Pinyon
+          Script is 5.73em wide (measured in Chrome, Pinyon Script), so any floor F clips once the viewport drops below
+          F*5.73 + padding — which is what a 112px floor paired with a 24vw
+          term did here. 24vw also demanded well over 100% of the viewport on its own,
           so the name was cut at BOTH ends at every width up to ~1322px.
 
-          17.8vw is set by the narrowest viewport, where the fixed padding is
-          the largest fraction of the width: 320px allows 17.868%. The 252px
-          ceiling is untouched and takes over at 1416px, so everything at and
-          above 1440px renders exactly as before.
+          15.6vw is set by the narrowest viewport, where the fixed padding is
+          the largest fraction of the width: 320px allows just under 15.7%. The 221px
+          ceiling takes over at about 1416px, so everything at and
+          above 1440px renders at that size.
 
           Note this is the opposite of the hero marquee (Hero.tsx), whose
           raised floor is correct precisely because that text is MEANT to run
           past the edge. This one has to fit. */}
       <div className="relative flex-1 min-h-[320px] no-overflow px-4 sm:px-6 lg:px-[26px]">
-        <span className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 whitespace-nowrap font-script leading-none select-none text-ink text-[clamp(0px,17.8vw,calc(252px*var(--fluid-scale)))]">
+        <span className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 whitespace-nowrap font-script leading-none select-none text-ink text-[clamp(0px,15.6vw,calc(221px*var(--fluid-scale)))]">
           {name}
         </span>
       </div>

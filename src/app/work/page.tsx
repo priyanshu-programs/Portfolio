@@ -5,6 +5,7 @@ import gsap from "gsap";
 import PageWrapper from "@/components/transition/PageWrapper";
 import TopNav from "@/components/ui/TopNav";
 import WorkIndex from "@/components/work/WorkIndex";
+import WorkCta from "@/components/work/WorkCta";
 import { useSiteContent } from "@/components/ContentProvider";
 import { resolveNavAppearance } from "@/lib/nav";
 
@@ -116,6 +117,9 @@ export default function WorkPage() {
             <WorkIndex projects={projects} tags={tags} />
           </section>
         </div>
+
+        {/* Outside the gutter column: it opens full-bleed. */}
+        <WorkCta />
       </main>
     </PageWrapper>
   );

@@ -36,51 +36,60 @@ const tx = (x: number, y: number, s: string, size: number, a: string) =>
 const cursor = (x: number, y: number) =>
   `<path transform="translate(${x} ${y}) scale(.75)" d="M0 0l0 22 6-5 4 10 5-2-4-10 8 0z" fill="currentColor" stroke="none"/>`;
 
-/* The layer selected on the canvas is the line of code beside it. */
-const design = (t: number) => {
-  let s =
-    R(2, 18, 90, 124, 5) + R(106, 18, 92, 124, 5) + L("M2 32H92M106 32H198", 'opacity=".5"');
-  s += tx(9, 28, "Design", 7.5, SANS) + tx(113, 28, "Code", 7.5, SANS);
+/* The layer selected on the canvas is the line of code beside it. `w` is the
+   drawing width: the two panels sit on the card's margins and widen to fill. */
+const design = (t: number, w: number) => {
+  const panel = (w - 14) / 2;
+  const right = w - panel;
+  const k = (panel - 24) / 66; // canvas contents stretch with their panel
+  const X = (x: number) => 12 + x * k;
+  let s = R(0, 18, panel, 124, 5) + R(right, 18, panel, 124, 5);
+  s += L(`M0 32H${panel}M${right} 32H${w}`, 'opacity=".5"');
+  s += tx(7, 28, "Design", 7.5, SANS) + tx(right + 7, 28, "Code", 7.5, SANS);
   // canvas: a small page
-  s += R(14, 42, 66, 38, 3) + C(28, 54, 4.5) + L("M14 76l20-18 14 12 9-8 23 18");
-  s += L("M14 92h48", 'stroke-width="4"') + L("M14 101h62M14 107h40", 'opacity=".45"');
-  s += R(14, 117, 36, 13, 6.5, fill());
+  s += R(X(2), 42, 66 * k, 38, 3) + C(X(16), 54, 4.5);
+  s += L(`M${X(2)} 76L${X(22)} 58L${X(36)} 70L${X(45)} 62L${X(68)} 80`);
+  s += L(`M${X(2)} 92H${X(50)}`, 'stroke-width="4"');
+  s += L(`M${X(2)} 101H${X(64)}M${X(2)} 107H${X(42)}`, 'opacity=".45"');
+  s += R(X(2), 117, 36 * k, 13, 6.5, fill());
   // editor
   const code: [string, number, number][] = [
-    ["&lt;Card&gt;", 113, 47],
-    ["&lt;Image /&gt;", 119, 62],
-    ["&lt;Title /&gt;", 119, 96],
-    ["&lt;Button /&gt;", 119, 126],
-    ["&lt;/Card&gt;", 113, 137],
+    ["&lt;Card&gt;", 7, 47],
+    ["&lt;Image /&gt;", 13, 62],
+    ["&lt;Title /&gt;", 13, 96],
+    ["&lt;Button /&gt;", 13, 126],
+    ["&lt;/Card&gt;", 7, 137],
   ];
   // [x, y, w, h, code row]
   const selections = [
-    [12, 40, 70, 42, 1],
-    [12, 86, 52, 12, 2],
-    [12, 115, 40, 17, 3],
+    [X(0), 40, 70 * k, 42, 1],
+    [X(0), 86, 52 * k, 12, 2],
+    [X(0), 115, 40 * k, 17, 3],
   ];
   const i = Math.floor(t / 2) % 3;
   const u = ease(prog(t % 2, 0, 0.45));
   const from = selections[(i + 2) % 3];
   const to = selections[i];
-  const [x, y, w, h] = [0, 1, 2, 3].map((k) => from[k] + (to[k] - from[k]) * u);
+  const [x, y, sw, sh] = [0, 1, 2, 3].map((n) => from[n] + (to[n] - from[n]) * u);
   const active = to[4];
   const rowY = code[active][2];
-  s += R(110, rowY - 9, 84, 13, 3, `${fill(0.16 * u)} stroke="none"`);
-  code.forEach(([text, cx, cy], k) => {
-    s += tx(cx, cy, text, 9, `${MONO} opacity="${k === active ? 1 : 0.55}"`);
+  s += R(right + 4, rowY - 9, panel - 8, 13, 3, `${fill(0.16 * u)} stroke="none"`);
+  code.forEach(([text, cx, cy], n) => {
+    s += tx(right + cx, cy, text, 9, `${MONO} opacity="${n === active ? 1 : 0.55}"`);
   });
   // selection box with handles, and the link across
-  s += R(x, y, w, h, 0, 'stroke-width="1.6"');
-  for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+  s += R(x, y, sw, sh, 0, 'stroke-width="1.6"');
+  for (const [hx, hy] of [[x, y], [x + sw, y], [x, y + sh], [x + sw, y + sh]]) {
     s += R(hx - 2.5, hy - 2.5, 5, 5, 0, fill());
   }
   const ly = rowY - 3;
+  const end = right + 4;
+  const mid = (x + sw + end) / 2;
   s += L(
-    `M${x + w} ${y + h / 2}C100 ${y + h / 2} 98 ${ly} 110 ${ly}`,
+    `M${x + sw} ${y + sh / 2}C${mid} ${y + sh / 2} ${mid} ${ly} ${end} ${ly}`,
     `stroke-dasharray="2 3" opacity="${u}"`,
   );
-  return s + cursor(x + w - 4, y + h - 4);
+  return s + cursor(x + sw - 4, y + sh - 4);
 };
 
 /* Interface, server, database, left to right: a request goes across and the
@@ -121,15 +130,26 @@ const bezier = (p0: number, p1: number, p2: number, p3: number, u: number) => {
   return v * v * v * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u * u * u * p3;
 };
 
-/* Work arrives, the AI handles it, finished work leaves, again and again. */
-const automation = (t: number) => {
-  const mail = (y: number) => R(9, y - 8, 22, 16, 2) + L(`M9 ${y - 6}l11 8 11-8`);
+/* Work arrives, the AI handles it, finished work leaves, again and again.
+   Inputs sit on the left margin, results on the right, the chip between. */
+const automation = (t: number, w: number) => {
+  const mail = (y: number) => R(7, y - 8, 22, 16, 2) + L(`M7 ${y - 6}l11 8 11-8`);
   const chat = (y: number) =>
-    L(`M9 ${y - 9}h22v14h-12l-6 5v-5h-4Z`) + L(`M14 ${y - 4}h12M14 ${y}h8`, 'opacity=".6"');
+    L(`M7 ${y - 9}h22v14h-12l-6 5v-5h-4Z`) + L(`M12 ${y - 4}h12M12 ${y}h8`, 'opacity=".6"');
   const doc = (y: number) =>
-    L(`M11 ${y - 11}h12l6 6v16h-18Z`) +
-    L(`M15 ${y - 2}h10M15 ${y + 3}h10M15 ${y + 7}h6`, 'opacity=".6"');
+    L(`M9 ${y - 11}h12l6 6v16h-18Z`) +
+    L(`M13 ${y - 2}h10M13 ${y + 3}h10M13 ${y + 7}h6`, 'opacity=".6"');
   const inputs = [mail, chat, doc];
+  const mid = w / 2;
+  const chipL = mid - 26;
+  const chipR = mid + 26;
+  const inX = 36; // where the wires leave the inputs
+  const outX = w - 31; // and reach the results
+  const tick = w - 15;
+  const c1 = inX + (chipL - inX) * 0.55;
+  const c2 = inX + (chipL - inX) * 0.45;
+  const d1 = chipR + (outX - chipR) * 0.55;
+  const d2 = chipR + (outX - chipR) * 0.45;
   let s = "";
   let busy = false;
   [30, 80, 130].forEach((y, i) => {
@@ -138,34 +158,52 @@ const automation = (t: number) => {
     const b = prog(q, 0.55, 0.9);
     const done = q > 0.9 || q < 0.25;
     if (q > 0.38 && q < 0.58) busy = true;
-    s += C(20, y, 18, 'opacity=".35"') + inputs[i](y);
-    s += L(`M38 ${y}C58 ${y} 54 80 74 80M126 80C146 80 142 ${y} 162 ${y}`, 'opacity=".4"');
-    if (a > 0 && a < 1) s += C(bezier(38, 58, 54, 74, a), bezier(y, y, 80, 80, a), 3, fill());
-    if (b > 0 && b < 1) s += C(bezier(126, 146, 142, 162, b), bezier(80, 80, y, y, b), 3, fill());
-    s += C(178, y, 15, done ? fill() : 'opacity=".5"');
+    s += C(18, y, 18, 'opacity=".35"') + inputs[i](y);
     s += L(
-      `M171 ${y}l5 5 9-10`,
+      `M${inX} ${y}C${c1} ${y} ${c2} 80 ${chipL} 80M${chipR} 80C${d1} 80 ${d2} ${y} ${outX} ${y}`,
+      'opacity=".4"',
+    );
+    if (a > 0 && a < 1) {
+      s += C(bezier(inX, c1, c2, chipL, a), bezier(y, y, 80, 80, a), 3, fill());
+    }
+    if (b > 0 && b < 1) {
+      s += C(bezier(chipR, d1, d2, outX, b), bezier(80, 80, y, y, b), 3, fill());
+    }
+    s += C(tick, y, 15, done ? fill() : 'opacity=".5"');
+    s += L(
+      `M${tick - 7} ${y}l5 5 9-10`,
       done ? 'style="stroke:var(--figure-bg)" stroke-width="2.2"' : 'opacity=".35"',
     );
   });
   // the AI chip
-  for (const k of [-14, 0, 14]) s += L(`M${100 + k} 54v-9M${100 + k} 106v9`);
-  s += R(74, 54, 52, 52, 9, busy ? fill(0.2) : "") + R(80, 60, 40, 40, 5, 'opacity=".45"');
-  s += tx(100, 86, "AI", 17, `${SANS} text-anchor="middle"`);
+  for (const k of [-14, 0, 14]) s += L(`M${mid + k} 54v-9M${mid + k} 106v9`);
+  s += R(chipL, 54, 52, 52, 9, busy ? fill(0.2) : "") + R(mid - 20, 60, 40, 40, 5, 'opacity=".45"');
+  s += tx(mid, 86, "AI", 17, `${SANS} text-anchor="middle"`);
   // runs on repeat
   const angle = (t / LOOP_SECONDS) * 720;
-  s += `<g transform="rotate(${angle} 100 142)">${L(
-    "M108 142a8 8 0 1 1-3-6.2M105 130.5v5.5h-5.5",
+  s += `<g transform="rotate(${angle} ${mid} 142)">${L(
+    `M${mid + 8} 142a8 8 0 1 1-3-6.2M${mid + 5} 130.5v5.5h-5.5`,
     'stroke-width="1.4"',
   )}</g>`;
   return s;
 };
 
-/* Each viewBox is cropped to its drawing so it renders as large as the card allows. */
-const FIGURES: Record<ServiceFigureKind, { viewBox: string; draw: (t: number) => string }> = {
-  design: { viewBox: "0 16 200 130", draw: design },
-  stack: { viewBox: "-1 44 202 72", draw: stack },
-  automation: { viewBox: "0 10 196 144", draw: automation },
+/* The viewBox is cropped to the drawing vertically. Horizontally it is either
+   fixed, or follows the element's shape (between the two widths) so the drawing
+   reaches both sides of the card. */
+const FIGURES: Record<
+  ServiceFigureKind,
+  {
+    top: number;
+    height: number;
+    minWidth: number;
+    maxWidth: number;
+    draw: (t: number, width: number) => string;
+  }
+> = {
+  design: { top: 16, height: 130, minWidth: 196, maxWidth: 300, draw: design },
+  stack: { top: 44, height: 72, minWidth: 200, maxWidth: 200, draw: stack },
+  automation: { top: 10, height: 144, minWidth: 196, maxWidth: 300, draw: automation },
 };
 
 export default function ServiceFigure({
@@ -179,17 +217,32 @@ export default function ServiceFigure({
   className?: string;
 }) {
   const ref = useRef<SVGSVGElement>(null);
-  const { viewBox, draw } = FIGURES[kind];
+  const { top, height, minWidth, maxWidth, draw } = FIGURES[kind];
 
   useEffect(() => {
     const svg = ref.current;
     if (!svg) return;
 
+    let width = minWidth;
+    let shown = STILL_FRAME;
     const paint = (t: number) => {
-      svg.innerHTML = draw(t);
+      shown = t;
+      svg.innerHTML = draw(t, width);
     };
-    paint(STILL_FRAME);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fit = () => {
+      const box = svg.getBoundingClientRect();
+      const natural = box.height ? (height * box.width) / box.height : minWidth;
+      width = Math.min(maxWidth, Math.max(minWidth, natural));
+      // one unit of slack each side so edge strokes are not clipped
+      svg.setAttribute("viewBox", `-1 ${top} ${width + 2} ${height}`);
+      paint(shown);
+    };
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(svg);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return () => resize.disconnect();
+    }
 
     let frame = 0;
     let last: number | null = null;
@@ -210,15 +263,17 @@ export default function ServiceFigure({
     observer.observe(svg);
 
     return () => {
+      resize.disconnect();
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [draw]);
+  }, [draw, top, height, minWidth, maxWidth]);
 
   return (
     <svg
       ref={ref}
-      viewBox={viewBox}
+      data-figure={kind}
+      viewBox={`-1 ${top} ${minWidth + 2} ${height}`}
       aria-hidden
       fill="none"
       stroke="currentColor"

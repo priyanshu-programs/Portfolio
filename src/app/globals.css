@@ -1,15 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "Citadel Script Std";
-  src: url("/fonts/CitadelScriptStd.woff2") format("woff2"),
-    url("/fonts/CitadelScriptStd.woff") format("woff"),
-    url("/fonts/CitadelScriptStd.otf") format("opentype");
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-
 @theme {
   --color-cream: #fffcfa;
   --color-ink: #1d222e;
@@ -22,6 +12,8 @@
   --color-wine: #770000;
   --color-divider: #d7d7d8;
   --color-muted: #858ea3;
+  /* Same grey, darkened to 4.5:1 on cream, for small text. */
+  --color-muted-text: #686e83;
   --color-subtle: #5c5c5c;
   --color-border-deep: #13284b;
   /* The coming-soon sticky note. A warm amber, not the pale greenish yellow a
@@ -31,7 +23,8 @@
   --color-note: #f0d86a;
 
   --font-sans: var(--font-manrope-stack);
-  --font-script: "Citadel Script Std";
+  /* Loaded via next/font in layout.tsx. */
+  --font-script: var(--font-script-face), cursive;
   /* Loaded via next/font in layout.tsx; used only by the coming-soon note. */
   --font-marker: var(--font-marker-face), "Bradley Hand", "Segoe Script", cursive;
   /* Loaded via next/font in layout.tsx; used only by the coming-soon note's title. */

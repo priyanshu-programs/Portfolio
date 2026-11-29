@@ -29,21 +29,18 @@ const DEFAULT_SLOTS: AboutSlot[] = [
     image: "/images/about.png",
     blurb: {
       text: "Looking for an apprenticeship starting September. Eager to join an innovative team and contribute to ambitious projects.",
-      accents: ["apprenticeship"],
     },
   },
   {
     image: "/images/about.png",
     blurb: {
       text: "I'm available for freelance missions worldwide, on your ambitious projects and international collaborations.",
-      accents: ["freelance missions", "worldwide", "your", "ambitious projects"],
     },
   },
   {
     image: "/images/about.png",
     blurb: {
       text: "Driven by craft and curiosity, always looking to push each project a little further.",
-      accents: ["craft"],
     },
   },
 ];
@@ -79,104 +76,20 @@ const BLURB_STYLE: React.CSSProperties = {
   opacity: 0,
 };
 
-const BLURB_ACCENT_STYLE: React.CSSProperties = {
-  fontSize: "1.25em",
-  letterSpacing: "-0.02em",
-};
-
-/**
- * Splits a paragraph into words wrapped for the reveal, marking any word that
- * falls inside one of the accent phrases so it can be styled as italic script.
- *
- * Accents are matched against the raw text rather than word-by-word so a phrase
- * like "brand identities" stays a single accented run. Each match is
- * reduced to the index range of the words it covers.
- */
-function splitWithAccents(
-  text: string,
-  accents: string[] | null | undefined = [],
-) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const accented = new Set<number>();
-
-  for (const phrase of accents ?? []) {
-    const needle = phrase.trim();
-    if (!needle) continue;
-    const start = text.indexOf(needle);
-    if (start === -1) continue;
-
-    // Walk the word list, tracking each word's offset in the source string, and
-    // flag every word that overlaps the matched range.
-    const end = start + needle.length;
-    let cursor = 0;
-    words.forEach((word, i) => {
-      const at = text.indexOf(word, cursor);
-      if (at === -1) return;
-      cursor = at + word.length;
-      if (at < end && cursor > start) accented.add(i);
-    });
-  }
-
-  return words.map((word, i) => ({ word, accent: accented.has(i) }));
-}
-
-const Reveal = ({ text, accents }: { text: string; accents?: string[] }) => (
+const Reveal = ({ text }: { text: string }) => (
   <>
-    {splitWithAccents(text, accents).map(({ word, accent }, i) => (
+    {text.split(/\s+/).filter(Boolean).map((word, i) => (
       <span
         key={i}
         className="reveal-word inline-block overflow-hidden align-bottom mr-[0.25em]"
       >
-        <span
-          className={`reveal-inner inline-block will-change-transform ${accent ? "italic font-script" : ""
-            }`}
-        >
+        <span className="reveal-inner inline-block will-change-transform">
           {word}
         </span>{" "}
       </span>
     ))}
   </>
 );
-
-/**
- * The blurbs' accent renderer. Deliberately not `Reveal`: the blurbs animate as
- * whole elements, while `Reveal` emits the `.reveal-inner` spans that the
- * entrance timeline picks up root-wide for the paragraph word-stagger. Reusing
- * it here would enrol blurb words in that timeline and animate them twice, so
- * this shares `splitWithAccents` for identical accent semantics and stops there.
- *
- * Consecutive accented words are emitted as one span, so a phrase like
- * "freelance missions" is styled as a run rather than two separately-tracked
- * words.
- */
-const BlurbText = ({ text, accents }: { text: string; accents?: string[] }) => {
-  const runs: { text: string; accent: boolean }[] = [];
-
-  for (const { word, accent } of splitWithAccents(text, accents)) {
-    const last = runs[runs.length - 1];
-    if (last && last.accent === accent) last.text += ` ${word}`;
-    else runs.push({ text: word, accent });
-  }
-
-  return (
-    <>
-      {runs.map((run, i) => (
-        <React.Fragment key={i}>
-          {i > 0 && " "}
-          {run.accent ? (
-            <span className="italic font-script" style={BLURB_ACCENT_STYLE}>
-              {run.text}
-            </span>
-          ) : (
-            run.text
-          )}
-        </React.Fragment>
-      ))}
-    </>
-  );
-};
-
-
 
 export default function AboutStage() {
   const content = useSiteContent();
@@ -477,7 +390,7 @@ export default function AboutStage() {
                       textAlign: "justify",
                     }}
                   >
-                    <Reveal text={para.text} accents={para.accents} />
+                    <Reveal text={para.text} />
                   </div>
                 ) : null,
               )}
@@ -575,7 +488,7 @@ export default function AboutStage() {
                     className={`${BLURB_POSITIONS[i] ?? BLURB_POSITIONS[0]} text-ink text-about-blurb max-lg:mt-4`}
                     style={BLURB_STYLE}
                   >
-                    <BlurbText text={blurb} accents={entry.blurb?.accents} />
+                    {blurb}
                   </div>
                 )}
               </div>

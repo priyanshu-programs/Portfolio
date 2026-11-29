@@ -51,6 +51,7 @@ const FIELDS: {
   required?: boolean;
   multiline?: boolean;
   autoComplete?: string;
+  type?: "email";
 }[] = [
     {
       name: "name",
@@ -65,6 +66,7 @@ const FIELDS: {
       placeholder: "john@doe.com",
       required: true,
       autoComplete: "email",
+      type: "email",
     },
     {
       name: "socials",
@@ -679,6 +681,7 @@ export default function ContactStage() {
                       error={fieldErrors[field.name]}
                       defaultValue={values[field.name]}
                       autoComplete={field.autoComplete}
+                      type={field.type}
                     />
                   ))}
                 </div>
@@ -693,6 +696,23 @@ export default function ContactStage() {
                 ) : null}
 
                 <div className="contact-submit border-t border-divider/60 mt-0 py-8 lg:py-10 md:pl-[88px]">
+                  {/* Keep in step with /privacy: the DPDP notice has to list
+                      what is collected and why, readable on its own. */}
+                  <p className="mb-8 max-w-[60ch] text-[14px] leading-[1.6] text-subtle">
+                    By sending this form you agree that I use your name, email,
+                    social links, service, budget and message to reply to you and
+                    scope your project. You can ask me to delete them at any time.
+                    See the{" "}
+                    <a
+                      href="/privacy"
+                      target="_blank"
+                      rel="noopener"
+                      className="text-ink underline underline-offset-4"
+                    >
+                      privacy policy
+                    </a>{" "}
+                    for your rights and how to complain.
+                  </p>
                   <LiquidMetalButton
                     type="submit"
                     disabled={pending}
@@ -729,13 +749,13 @@ export default function ContactStage() {
           {/* Info blocks */}
           <div className="flex flex-col gap-10 text-[17px] tracking-[-0.01em] text-ink font-medium">
             <div>
-               <h4 className="text-[#858EA3] text-[11px] font-semibold uppercase tracking-widest mb-4">Contact Details</h4>
+               <h4 className="text-muted-text text-[11px] font-semibold uppercase tracking-widest mb-4">Contact Details</h4>
                <a href={`mailto:${ownerEmail}`} className="block hover:underline mb-1 w-fit">{ownerEmail}</a>
                <a href={`tel:${ownerPhone.replace(/[^+\d]/g, "")}`} className="block hover:underline w-fit">{ownerPhone}</a>
             </div>
 
             <div>
-               <h4 className="text-[#858EA3] text-[11px] font-semibold uppercase tracking-widest mb-4">Socials</h4>
+               <h4 className="text-muted-text text-[11px] font-semibold uppercase tracking-widest mb-4">Socials</h4>
                <ul className="flex flex-col gap-1">
                  {socials.map((social) => (
                    <li key={social.href}>

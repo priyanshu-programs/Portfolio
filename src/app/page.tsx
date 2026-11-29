@@ -5,6 +5,7 @@ import AboutWork from "@/components/sections/AboutWork";
 import Services from "@/components/sections/Services";
 import Testimonials from "@/components/sections/Testimonials";
 import CtaCollage from "@/components/sections/CtaCollage";
+import WorkCta from "@/components/work/WorkCta";
 import PageWrapper from "@/components/transition/PageWrapper";
 import LandingIntro from "@/components/transition/LandingIntro";
 import { useIsDesktop } from "@/lib/useMediaQuery";
@@ -31,7 +32,16 @@ export default function Home() {
             <Services />
           </div>
           <Testimonials />
-          {isDesktop && <CtaCollage />}
+          {/* Below `lg` the /work sign-off stands in for the collage. The
+              wrapper keeps it off desktop screens during the hydration pass,
+              which renders `isDesktop` as false. */}
+          {isDesktop ? (
+            <CtaCollage />
+          ) : (
+            <div className="lg:hidden">
+              <WorkCta />
+            </div>
+          )}
         </main>
       </PageWrapper>
     </>

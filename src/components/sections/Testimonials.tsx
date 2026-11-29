@@ -229,7 +229,7 @@ export default function Testimonials() {
           </blockquote>
           <div className="mt-[clamp(20px,1.9vw,30px)] text-[13px] leading-[1.45]" style={MANROPE_REGULAR}>
             <p>{t.name}</p>
-            <p className="text-[#858EA3]">{t.role}</p>
+            <p className="text-muted-text">{t.role}</p>
           </div>
           <div
             className="mt-auto pt-6 text-[clamp(15px,1.15vw,18px)] leading-none"

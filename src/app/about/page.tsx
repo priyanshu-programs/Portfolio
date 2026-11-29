@@ -4,6 +4,7 @@ import PageWrapper from "@/components/transition/PageWrapper";
 import TopNav from "@/components/ui/TopNav";
 import AboutStage from "@/components/sections/AboutStage";
 import AboutAchievements from "@/components/sections/AboutAchievements";
+import WorkCta from "@/components/work/WorkCta";
 import { useSiteContent } from "@/components/ContentProvider";
 
 const DEFAULT_NAME = "Priyanshu Roy";
@@ -27,6 +28,7 @@ export default function AboutPage() {
 
         <AboutStage />
         <AboutAchievements />
+        <WorkCta />
       </main>
     </PageWrapper>
   );

@@ -23,6 +23,7 @@ type NumberedFieldProps = {
   error?: string;
   defaultValue?: string;
   autoComplete?: string;
+  type?: "text" | "email";
 };
 
 export default function NumberedField({
@@ -36,6 +37,7 @@ export default function NumberedField({
   error,
   defaultValue,
   autoComplete,
+  type = "text",
 }: NumberedFieldProps) {
   // Drives the "filled" underline so the form visibly accumulates progress as
   // it's completed. Uncontrolled input with a separate emptiness flag, so that
@@ -56,8 +58,10 @@ export default function NumberedField({
       : "border-divider/60"; // Use a subtle border for light mode
 
   const fieldClass = [
-    "w-full bg-transparent border-0 py-2 text-ink outline-none",
-    "placeholder:text-muted transition-colors duration-300",
+    // The ink rule under a keyboard-focused field is its focus indicator.
+    "w-full bg-transparent border-0 py-2 text-ink outline-hidden",
+    "focus-visible:shadow-[0_2px_0_0_var(--color-ink)]",
+    "placeholder:text-muted-text transition-colors duration-300",
   ].join(" ");
 
   const fieldStyle = { fontSize: "clamp(1.1rem, 1.8vw, calc(1.5rem * var(--fluid-scale)))" };
@@ -84,7 +88,7 @@ export default function NumberedField({
       <div className="flex flex-col md:flex-row gap-2 md:gap-10">
         <span
           aria-hidden="true"
-          className="block text-[14px] md:text-[16px] tracking-[0.04em] text-muted md:w-12 shrink-0 md:pt-1"
+          className="block text-[14px] md:text-[16px] tracking-[0.04em] text-muted-text md:w-12 shrink-0 md:pt-1"
         >
           {index}
         </span>
@@ -113,7 +117,7 @@ export default function NumberedField({
             {multiline ? (
               <textarea {...shared} rows={4} className={`${fieldClass} resize-none`} />
             ) : (
-              <input {...shared} type="text" />
+              <input {...shared} type={type} />
             )}
           </div>
 

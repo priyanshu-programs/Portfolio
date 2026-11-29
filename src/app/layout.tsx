@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Permanent_Marker, Caveat } from "next/font/google";
+import { Manrope, Permanent_Marker, Caveat, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import FloatingMenu from "@/components/ui/FloatingMenu";
@@ -11,10 +11,11 @@ import { getSiteContent } from "@/lib/sanity/getSiteContent";
 import { ARM_SCRIPT } from "@/lib/landingIntroArm";
 import { SITE_URL, absoluteUrl } from "@/lib/siteUrl";
 import JsonLd from "@/components/JsonLd";
+import SkipLink from "@/components/ui/SkipLink";
 
 const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
+  weight: ["300", "400", "500", "700"],
   variable: "--font-manrope",
 });
 
@@ -54,6 +55,18 @@ const caveat = Caveat({
  * the webhook is misconfigured or removed.
  */
 export const revalidate = 60;
+
+/**
+ * The script face behind `font-script`: hero marquee, About accents and the
+ * footer signature. One weight is all it ships. `block` so the name is never
+ * shown in a fallback face first.
+ */
+const script = Pinyon_Script({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-script-face",
+  display: "block",
+});
 
 /**
  * Names the service, not just the person.
@@ -194,7 +207,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${manrope.variable} ${marker.variable} ${caveat.variable}`}
+      className={`h-full antialiased ${manrope.variable} ${marker.variable} ${caveat.variable} ${script.variable}`}
       suppressHydrationWarning
     >
       <body
@@ -240,6 +253,7 @@ export default async function RootLayout({
             the first child of <body>. type="application/ld+json" is inert —
             the parser does not execute it — so it costs nothing pre-paint. */}
         <JsonLd data={structuredData} />
+        <SkipLink />
         <ContentProvider value={content}>
           <SmoothScroll>
             {children}

@@ -24,6 +24,9 @@ export const revalidate = 60;
  */
 const STATIC_ROUTES_LAST_MODIFIED = new Date("2026-10-03");
 
+/** Matches the "Last updated" date printed on /privacy and /terms. */
+const LEGAL_LAST_MODIFIED = new Date("2026-11-29");
+
 /**
  * Reuses getWorkSitemapEntries — the same publishable filter
  * generateStaticParams uses for /work/[slug] — so the sitemap cannot drift from
@@ -41,6 +44,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/work"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
     { url: absoluteUrl("/about"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
     { url: absoluteUrl("/contact"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
+    { url: absoluteUrl("/privacy"), lastModified: LEGAL_LAST_MODIFIED },
+    { url: absoluteUrl("/terms"), lastModified: LEGAL_LAST_MODIFIED },
   ];
 
   const entries = await getWorkSitemapEntries();
