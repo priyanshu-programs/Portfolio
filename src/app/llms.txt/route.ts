@@ -1,5 +1,6 @@
 import { getSiteContent } from "@/lib/sanity/getSiteContent";
 import { absoluteUrl } from "@/lib/siteUrl";
+import { SEO_DESCRIPTION } from "@/lib/seo";
 
 /**
  * `/llms.txt` — a plain-text map of the site for language models.
@@ -7,9 +8,8 @@ import { absoluteUrl } from "@/lib/siteUrl";
  * A community convention (llmstxt.org), not a standard. Google Search ignores
  * it; Lighthouse's agentic category checks it, and agents that do read it get
  * the whole site as a short list instead of inferring it from heavily animated
- * markup. The homepage in particular extracts to ~273 characters of body text
- * because its headings are split into per-word spans, so a flat summary is
- * worth more here than on an ordinary site.
+ * markup. This map supplements the public HTML; it is not a substitute for
+ * crawlable page content or a confirmed ranking or AI citation signal.
  *
  * Generated rather than committed as a static file so it cannot drift from
  * Sanity. Same source and same publishable filter as the sitemap: a project
@@ -23,15 +23,12 @@ import { absoluteUrl } from "@/lib/siteUrl";
 export const revalidate = 60;
 
 const DEFAULT_NAME = "Priyanshu Roy";
-const DEFAULT_SUMMARY =
-  "Freelance website designer and web developer. Brand identity, interaction " +
-  "design and front-end development for small teams and independent businesses.";
 
 export async function GET() {
   const content = await getSiteContent();
   const settings = content?.settings;
   const name = settings?.name?.trim() || DEFAULT_NAME;
-  const summary = settings?.seoDescription?.trim() || DEFAULT_SUMMARY;
+  const summary = settings?.seoDescription?.trim() || SEO_DESCRIPTION;
 
   const caseStudies = (content?.workProjects ?? []).filter(
     (project) => project.slug && !project.comingSoon
@@ -44,7 +41,7 @@ export async function GET() {
     "",
     "## Pages",
     "",
-    `- [Home](${absoluteUrl("/")}): ${name} — website design and development.`,
+    `- [Home](${absoluteUrl("/")}): ${name} — AI integration, business automation, web development, and design.`,
     `- [Work](${absoluteUrl("/work")}): Selected projects, with a case study for each.`,
     `- [About](${absoluteUrl("/about")}): Background, approach and the practice behind the work.`,
     `- [Contact](${absoluteUrl("/contact")}): Start a project or book a call.`,

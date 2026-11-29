@@ -83,8 +83,8 @@ const Reveal = ({ children }: { children: string }) => (
 );
 
 const DEFAULT_NAME = "Priyanshu Roy";
-const DEFAULT_HEADING = "Brand Designer\n& Web Developer";
-const DEFAULT_PARAGRAPH = "Most sites look like\ntemplates. Mine don't.";
+const DEFAULT_HEADING = "Full Stack Developer\n& AI Operator";
+const DEFAULT_PARAGRAPH = "I design and build custom\nsoftware for businesses.";
 const DEFAULT_PILL = "Open to\nprojects";
 
 export default function Hero() {
@@ -531,6 +531,8 @@ export default function Hero() {
               src={portraitSrc}
               alt={name}
               fill
+              loading="eager"
+              fetchPriority="high"
               sizes="(max-width: 1024px) 100vw, (max-width: 1440px) 750px, 975px"
               className="w-full h-full pointer-events-auto object-cover lg:object-contain"
               style={{

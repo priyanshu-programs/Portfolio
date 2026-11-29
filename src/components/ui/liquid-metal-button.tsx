@@ -1,6 +1,6 @@
 "use client";
 
-import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
+import type { ShaderMount } from "@paper-design/shaders";
 import { Sparkles } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,10 +33,11 @@ export function LiquidMetalButton<E extends React.ElementType = "button">({
     Array<{ x: number; y: number; id: number }>
   >([]);
   const shaderRef = useRef<HTMLDivElement>(null);
-  // ShaderMount's public types omit `destroy`, which exists at runtime.
-  const shaderMount = useRef<
-    (InstanceType<typeof ShaderMount> & { destroy?: () => void }) | null
-  >(null);
+  const shaderMount = useRef<ShaderMount | null>(null);
+  const reducedMotion = useRef(false);
+  const desiredSpeed = useRef(0.6);
+  const hoveredRef = useRef(false);
+  const speedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttonRef = useRef<HTMLElement>(null);
   const rippleId = useRef(0);
 
@@ -91,39 +92,70 @@ export function LiquidMetalButton<E extends React.ElementType = "button">({
       document.head.appendChild(style);
     }
 
-    if (shaderRef.current) {
-      if (shaderMount.current?.destroy) {
-        shaderMount.current.destroy();
-      }
+    const container = shaderRef.current;
+    if (!container) return;
+    let disposed = false;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotion.current = motionQuery.matches;
+    const syncMotion = () => {
+      reducedMotion.current = motionQuery.matches;
+      shaderMount.current?.setSpeed(motionQuery.matches ? 0 : desiredSpeed.current);
+    };
+    motionQuery.addEventListener("change", syncMotion);
 
-      shaderMount.current = new ShaderMount(
-        shaderRef.current,
-        liquidMetalFragmentShader,
-        {
-          u_repetition: 4,
-          u_softness: 0.5,
-          u_shiftRed: 0.3,
-          u_shiftBlue: 0.3,
-          u_distortion: 0,
-          u_contour: 0,
-          u_angle: 45,
-          u_scale: 8,
-          u_shape: 1,
-          u_offsetX: 0.1,
-          u_offsetY: -0.1,
-        },
-        undefined,
-        0.6,
-      );
-    }
-
-    return () => {
-      if (shaderMount.current?.destroy) {
-        shaderMount.current.destroy();
-        shaderMount.current = null;
+    const initialize = async () => {
+      try {
+        // Compile only near the button, instead of compiling every below-fold
+        // shader during hydration. The library itself pauses animation outside
+        // the viewport and in hidden tabs after initialization.
+        const { ShaderMount, liquidMetalFragmentShader } = await import("@paper-design/shaders");
+        if (disposed) return;
+        shaderMount.current = new ShaderMount(
+          container,
+          liquidMetalFragmentShader,
+          {
+            u_repetition: 4,
+            u_softness: 0.5,
+            u_shiftRed: 0.3,
+            u_shiftBlue: 0.3,
+            u_distortion: 0,
+            u_contour: 0,
+            u_angle: 45,
+            u_scale: 8,
+            u_shape: 1,
+            u_offsetX: 0.1,
+            u_offsetY: -0.1,
+          },
+          undefined,
+          reducedMotion.current ? 0 : desiredSpeed.current,
+        );
+      } catch (error) {
+        // The button's semantic control and solid backing remain usable when
+        // the optional decorative WebGL layer cannot load.
+        if (!disposed) console.warn("Liquid metal shader unavailable", error);
       }
     };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      void initialize();
+    }, { rootMargin: "200px" });
+    observer.observe(container);
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      motionQuery.removeEventListener("change", syncMotion);
+      if (speedTimeout.current) clearTimeout(speedTimeout.current);
+      shaderMount.current?.dispose();
+      shaderMount.current = null;
+    };
   }, []);
+
+  const setShaderSpeed = (speed: number) => {
+    desiredSpeed.current = speed;
+    shaderMount.current?.setSpeed(reducedMotion.current ? 0 : speed);
+  };
 
   const isDisabled = Boolean(
     (rest as { disabled?: boolean }).disabled,
@@ -136,14 +168,16 @@ export function LiquidMetalButton<E extends React.ElementType = "button">({
   const handleMouseEnter = () => {
     if (isDisabled) return;
     playSound("hover-tick");
+    hoveredRef.current = true;
     setIsHovered(true);
-    shaderMount.current?.setSpeed?.(1);
+    setShaderSpeed(1);
   };
 
   const handleMouseLeave = () => {
+    hoveredRef.current = false;
     setIsHovered(false);
     setIsPressed(false);
-    shaderMount.current?.setSpeed?.(0.6);
+    setShaderSpeed(0.6);
   };
 
   const handleClick = (e: React.MouseEvent<HTMLElement>) => {
@@ -153,14 +187,11 @@ export function LiquidMetalButton<E extends React.ElementType = "button">({
        SmartLink is already sounding it. Without this guard one click fires both
        `submit` and `nav-click` on top of each other. */
     if (!as) playSound("submit");
-    if (shaderMount.current?.setSpeed) {
-      shaderMount.current.setSpeed(2.4);
-      setTimeout(() => {
-        if (isHovered) {
-          shaderMount.current?.setSpeed?.(1);
-        } else {
-          shaderMount.current?.setSpeed?.(0.6);
-        }
+    if (shaderMount.current) {
+      setShaderSpeed(2.4);
+      if (speedTimeout.current) clearTimeout(speedTimeout.current);
+      speedTimeout.current = setTimeout(() => {
+        setShaderSpeed(hoveredRef.current ? 1 : 0.6);
       }, 300);
     }
 

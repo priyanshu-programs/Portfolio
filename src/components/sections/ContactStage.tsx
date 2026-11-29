@@ -749,13 +749,13 @@ export default function ContactStage() {
           {/* Info blocks */}
           <div className="flex flex-col gap-10 text-[17px] tracking-[-0.01em] text-ink font-medium">
             <div>
-               <h4 className="text-muted-text text-[11px] font-semibold uppercase tracking-widest mb-4">Contact Details</h4>
+               <h2 className="text-muted-text text-[11px] font-semibold uppercase tracking-widest mb-4">Contact Details</h2>
                <a href={`mailto:${ownerEmail}`} className="block hover:underline mb-1 w-fit">{ownerEmail}</a>
                <a href={`tel:${ownerPhone.replace(/[^+\d]/g, "")}`} className="block hover:underline w-fit">{ownerPhone}</a>
             </div>
 
             <div>
-               <h4 className="text-muted-text text-[11px] font-semibold uppercase tracking-widest mb-4">Socials</h4>
+               <h2 className="text-muted-text text-[11px] font-semibold uppercase tracking-widest mb-4">Socials</h2>
                <ul className="flex flex-col gap-1">
                  {socials.map((social) => (
                    <li key={social.href}>

@@ -10,20 +10,6 @@ import { absoluteUrl } from "@/lib/siteUrl";
  */
 export const revalidate = 60;
 
-/**
- * The static routes' own last substantive change, hand-maintained.
- *
- * Deliberately a constant and not `new Date()`. Stamping the build time made
- * every entry claim it changed on every deploy, and Google's documented
- * response to a `lastmod` that is perpetually "now" is to stop trusting the
- * field — on the whole sitemap, not just the lying rows. A date that is
- * slightly stale is a usable signal; one that is always current is noise.
- *
- * Bump this when a static page's content actually changes. The case studies
- * below need no such discipline: Sanity stamps `_updatedAt` for them.
- */
-const STATIC_ROUTES_LAST_MODIFIED = new Date("2026-10-03");
-
 /** Matches the "Last updated" date printed on /privacy and /terms. */
 const LEGAL_LAST_MODIFIED = new Date("2026-11-29");
 
@@ -40,22 +26,27 @@ const LEGAL_LAST_MODIFIED = new Date("2026-11-29");
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: absoluteUrl("/"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
-    { url: absoluteUrl("/work"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
-    { url: absoluteUrl("/about"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
-    { url: absoluteUrl("/contact"), lastModified: STATIC_ROUTES_LAST_MODIFIED },
+    // These pages combine code and several CMS documents. No single reliable
+    // modification date is available, so leave the optional field absent.
+    { url: absoluteUrl("/") },
+    { url: absoluteUrl("/work") },
+    { url: absoluteUrl("/about") },
+    { url: absoluteUrl("/contact") },
     { url: absoluteUrl("/privacy"), lastModified: LEGAL_LAST_MODIFIED },
     { url: absoluteUrl("/terms"), lastModified: LEGAL_LAST_MODIFIED },
   ];
 
   const entries = await getWorkSitemapEntries();
   const caseStudies: MetadataRoute.Sitemap = entries.map(
-    ({ slug, updatedAt }) => ({
-      url: absoluteUrl(`/work/${slug}`),
-      // A document with no _updatedAt is not a real case; falling back to the
-      // static date keeps the field present rather than emitting an invalid one.
-      lastModified: updatedAt ? new Date(updatedAt) : STATIC_ROUTES_LAST_MODIFIED,
-    })
+    ({ slug, updatedAt }) => {
+      const modified = updatedAt ? new Date(updatedAt) : undefined;
+      return {
+        url: absoluteUrl(`/work/${slug}`),
+        ...(modified && Number.isFinite(modified.getTime())
+          ? { lastModified: modified }
+          : {}),
+      };
+    },
   );
 
   return [...staticRoutes, ...caseStudies];

@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { getSiteContent } from "@/lib/sanity/getSiteContent";
 
 const DEFAULT_TITLE = "Work — Priyanshu Roy";
 const DEFAULT_DESCRIPTION =
-  "Selected projects in brand identity, interaction, and web development.";
+  "Explore Priyanshu Roy's selected website design, web development, and visual design projects for businesses.";
 
 /**
  * Same pattern as the about and contact layouts: /work/page.tsx is a client
@@ -18,10 +18,14 @@ const DEFAULT_DESCRIPTION =
  * description and canonical in generateMetadata, so nothing here leaks into
  * them.
  */
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const content = await getSiteContent();
-  const name = content?.settings?.name;
+  const name = content?.settings?.name?.trim();
   const title = name ? `Work — ${name}` : DEFAULT_TITLE;
+  const inherited = await parent;
 
   return {
     title,
@@ -35,13 +39,13 @@ export async function generateMetadata(): Promise<Metadata> {
       description: DEFAULT_DESCRIPTION,
       url: "/work",
       type: "website",
-      images: ["/opengraph-image"],
+      images: inherited.openGraph?.images,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description: DEFAULT_DESCRIPTION,
-      images: ["/opengraph-image"],
+      images: inherited.twitter?.images ?? inherited.openGraph?.images,
     },
   };
 }

@@ -15,8 +15,8 @@ const DEFAULT_ORNAMENT = "/images/ornament-1.jpg";
 
 const SERVICE_CARDS = [
   {
-    title: "Web\nDesign",
-    copy: "Identity that earns recognition before a single word is spoken.",
+    title: "Design Engineering",
+    copy: "Brand identities, UI/UX, and websites designed around your business.",
     bg: "#FFFCFA",
     text: "#13284b",
     muted: "rgba(19,40,75,0.72)",
@@ -24,8 +24,8 @@ const SERVICE_CARDS = [
     icon: "trend",
   },
   {
-    title: "Web\nDevelopment",
-    copy: "Fast, scalable websites engineered to perform and convert.",
+    title: "Full Stack Engineering",
+    copy: "Custom websites and apps, built for performance and SEO, AEO, and GEO.",
     bg: "#13284b",
     text: "#FFFCFA",
     muted: "rgba(255,252,250,0.72)",
@@ -33,8 +33,8 @@ const SERVICE_CARDS = [
     icon: "nodes",
   },
   {
-    title: "UI / UX\nDesign",
-    copy: "Experiences that feel effortless from the very first click.",
+    title: "AI Automation",
+    copy: "AI integrations that handle repetitive work and give your team time back.",
     bg: "#1D222E",
     text: "#FFFCFA",
     muted: "rgba(255,252,250,0.62)",

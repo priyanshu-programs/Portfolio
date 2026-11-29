@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import LegalPage, { type LegalSection } from "@/components/sections/LegalPage";
 import { getSiteContent } from "@/lib/sanity/getSiteContent";
 
@@ -8,17 +8,29 @@ const DESCRIPTION =
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/privacy" },
-  openGraph: {
+export async function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  const inherited = await parent;
+  return {
     title: TITLE,
     description: DESCRIPTION,
-    url: "/privacy",
-    images: ["/opengraph-image"],
-  },
-};
+    alternates: { canonical: "/privacy" },
+    openGraph: {
+      title: TITLE,
+      description: DESCRIPTION,
+      url: "/privacy",
+      images: inherited.openGraph?.images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: TITLE,
+      description: DESCRIPTION,
+      images: inherited.twitter?.images ?? inherited.openGraph?.images,
+    },
+  };
+}
 
 /*
  * Every statement here describes what the code does. Change this page when the

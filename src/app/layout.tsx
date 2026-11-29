@@ -12,6 +12,7 @@ import { ARM_SCRIPT } from "@/lib/landingIntroArm";
 import { SITE_URL, absoluteUrl } from "@/lib/siteUrl";
 import JsonLd from "@/components/JsonLd";
 import SkipLink from "@/components/ui/SkipLink";
+import { SEO_TITLE, SEO_DESCRIPTION, PERSON_JOB_TITLE } from "@/lib/seo";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -68,30 +69,7 @@ const script = Pinyon_Script({
   display: "block",
 });
 
-/**
- * Names the service, not just the person.
- *
- * This was "Priyanshu Roy" — 13 characters spending the highest-weight on-page
- * element on the site's most important page on a name nobody searches for yet.
- * The <title> is the one place a new domain can state what it does, so it says
- * so. Kept inside the ~60-char limit Google renders before truncating.
- *
- * Sanity's `siteSettings.seoTitle` still overrides this; it is the fallback for
- * when that field is empty, and the two should say the same thing.
- */
-const DEFAULT_TITLE = "Priyanshu Roy — Website Designer & Web Developer";
-const DEFAULT_DESCRIPTION =
-  "I build modern websites and apps, emphasizing UX, micro-interactions and seamless transitions";
-
-/**
- * Site-wide metadata. The OG/Twitter blocks set here are inherited by every
- * route, so a page only has to override the fields that actually differ —
- * which is why the sub-layouts below stay as thin as they are.
- *
- * `metadataBase` is what makes the relative "/opengraph-image" reference in
- * those blocks resolve to an absolute URL; without it Next warns at build and
- * social scrapers get a relative src they cannot fetch.
- */
+/** CMS values stay authoritative; shared defaults also describe the current offering. */
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
   const settings = content?.settings;
@@ -99,8 +77,8 @@ export async function generateMetadata(): Promise<Metadata> {
   // `seoTitle` shipped as `og:title: "Priyanshu Roy "` to every scraper. An
   // empty-after-trim field falls through to the default rather than setting a
   // blank title.
-  const title = settings?.seoTitle?.trim() || DEFAULT_TITLE;
-  const description = settings?.seoDescription?.trim() || DEFAULT_DESCRIPTION;
+  const title = settings?.seoTitle?.trim() || SEO_TITLE;
+  const description = settings?.seoDescription?.trim() || SEO_DESCRIPTION;
   const name = settings?.name?.trim() || "Priyanshu Roy";
 
   return {
@@ -145,7 +123,7 @@ export default async function RootLayout({
 }>) {
   const content = await getSiteContent();
   const settings = content?.settings;
-  const personName = settings?.name ?? "Priyanshu Roy";
+  const personName = settings?.name?.trim() || "Priyanshu Roy";
   // The hero portrait doubles as the Person entity's image. Sanity supplies a
   // resolved CDN URL; the local file is the same fallback Hero itself uses, and
   // schema.org wants an absolute URL either way.
@@ -166,19 +144,21 @@ export default async function RootLayout({
         "@id": absoluteUrl("/#person"),
         name: personName,
         url: absoluteUrl("/"),
-        jobTitle: "Brand Designer & Web Developer",
+        jobTitle: PERSON_JOB_TITLE,
+        description: settings?.seoDescription?.trim() || SEO_DESCRIPTION,
         image: personImage,
-        /**
-         * States the skill areas as data rather than leaving them implicit in
-         * prose. On a domain with no history, the entity's own description of
-         * what it does is one of the few authority signals available, and
-         * `knowsAbout` is the field Google reads for it.
-         */
+        // Expertise matches the services described on the site.
         knowsAbout: [
+          "AI integration",
+          "Business workflow automation",
+          "Full-stack development",
           "Web design",
           "Web development",
           "UI/UX design",
           "Brand identity",
+          "Search engine optimization (SEO)",
+          "Answer engine optimization (AEO)",
+          "Generative engine optimization (GEO)",
         ],
         ...(settings?.email ? { email: settings.email } : {}),
         ...(settings?.socials?.length
@@ -190,9 +170,7 @@ export default async function RootLayout({
         "@id": absoluteUrl("/#website"),
         url: absoluteUrl("/"),
         name: personName,
-        ...(settings?.seoDescription
-          ? { description: settings.seoDescription }
-          : {}),
+        description: settings?.seoDescription?.trim() || SEO_DESCRIPTION,
         publisher: { "@id": absoluteUrl("/#person") },
         inLanguage: "en",
       },
@@ -247,7 +225,6 @@ export default async function RootLayout({
           ever added there, this script needs the nonce or the intro gate
           silently stops working and the flash comes back.
         */}
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script dangerouslySetInnerHTML={{ __html: ARM_SCRIPT }} />
         {/* Must stay *after* the arming script above, which is required to be
             the first child of <body>. type="application/ld+json" is inert —

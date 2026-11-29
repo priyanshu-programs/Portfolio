@@ -15,6 +15,13 @@ const eslintConfig = defineConfig([
     // Sanity Studio build output — linting its bundles exhausts the heap.
     "dist/**",
     ".sanity/**",
+    // Repository-local tooling and generated SEO reports are not app source.
+    "vendor/**",
+    "*-audit/**",
+    ".reanimate/**",
+    ".trail/**",
+    "personal/**",
+    "zajno-*",
   ]),
 ]);
 

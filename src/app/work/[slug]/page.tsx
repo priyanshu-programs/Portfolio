@@ -6,6 +6,7 @@ import { getSiteContent } from "@/lib/sanity/getSiteContent";
 import { absoluteUrl } from "@/lib/siteUrl";
 import JsonLd from "@/components/JsonLd";
 import { webPageNode } from "@/lib/schema";
+import { caseStudyDescription } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -40,13 +41,10 @@ export async function generateMetadata({
   // getSiteContent is React.cache'd and already fetched by the root layout in
   // this request, so reading the site name here costs nothing.
   const content = await getSiteContent();
-  const name = content?.settings?.name ?? "Priyanshu Roy";
+  const name = content?.settings?.name?.trim() || "Priyanshu Roy";
 
   const title = `${project.title ?? "Project"} — ${name}`;
-  const description =
-    project.summary ||
-    [project.category, project.services].filter(Boolean).join(" · ") ||
-    undefined;
+  const description = caseStudyDescription(project, name);
 
   // Explicit dimensions and alt: scrapers that won't fetch the image to measure
   // it (X and Slack among them) need og:image:width/height present to render a
@@ -90,7 +88,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
   if (!project) notFound();
 
   const content = await getSiteContent();
-  const authorName = content?.settings?.name ?? "Priyanshu Roy";
+  const authorName = content?.settings?.name?.trim() || "Priyanshu Roy";
 
   /**
    * CreativeWork describes the project itself; BreadcrumbList gives Google the
@@ -110,7 +108,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
         ...webPageNode({
           path: `/work/${slug}`,
           name: project.title ?? "Project",
-          description: project.summary,
+          description: caseStudyDescription(project, authorName),
         }),
         mainEntity: { "@id": absoluteUrl(`/work/${slug}#work`) },
       },
