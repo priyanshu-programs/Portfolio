@@ -6,6 +6,7 @@ import Link from "@/components/transition/SmartLink";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useSiteContent } from "@/components/ContentProvider";
+import ServiceFigure, { type ServiceFigureKind } from "@/components/ui/ServiceFigure";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -41,6 +42,11 @@ const SERVICE_CARDS = [
     icon: "wand",
   },
 ];
+
+/* Drawings are for phone cards only, below 640px (owner's choice); tablets and
+   the desktop deck keep the small icon. Each drawing is tied to the card's position, like
+   its colour: the CMS only supplies the words. */
+const FIGURE_ORDER: ServiceFigureKind[] = ["design", "stack", "automation"];
 
 type ServiceIconProps = {
   type: string;
@@ -513,7 +519,7 @@ export default function Services() {
         />
 
         <div className="mx-auto mt-8 grid max-w-[720px] grid-cols-1 gap-4 sm:grid-cols-3">
-          {cards.map((card) => (
+          {cards.map((card, index) => (
             <Link
               key={card.title}
               href="/contact"
@@ -521,9 +527,14 @@ export default function Services() {
               className="flex min-h-[286px] flex-col justify-between rounded-[8px] p-6 shadow-[0_20px_70px_rgba(0,0,0,0.35)]"
               style={{ backgroundColor: card.bg, color: card.text }}
             >
-              <div className="opacity-65">
+              <div className="hidden opacity-65 sm:block">
                 <ServiceIcon type={card.icon} />
               </div>
+              <ServiceFigure
+                kind={FIGURE_ORDER[index]}
+                background={card.bg}
+                className="mb-5 min-h-[150px] w-full flex-1 basis-0 sm:hidden"
+              />
               <div>
                 {/* div, not h3 — see the aria-hidden note at the top of this
                     mobile tree. The desktop copy carries the real heading. */}
