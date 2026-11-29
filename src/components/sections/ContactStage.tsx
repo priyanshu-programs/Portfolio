@@ -11,7 +11,7 @@ import gsap from "gsap";
 
 import { submitContact } from "@/app/contact/actions";
 import { useSiteContent } from "@/components/ContentProvider";
-import CalendlyEmbed from "@/components/ui/CalendlyEmbed";
+import BookingEmbed from "@/components/ui/BookingEmbed";
 import BloomFieldGradient from "@/components/ui/BloomFieldGradient";
 import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 import NumberedField from "@/components/ui/NumberedField";
@@ -393,7 +393,7 @@ export default function ContactStage() {
 
   // ── Submit success: reveal "Got it." ───────────────────────────────────
   // Word-mask reveal, matching AboutStage's reveal-word pattern, followed by
-  // the success body copy and Calendly embed fading in after the text settles.
+  // the success body copy and booking embed fading in after the text settles.
   useEffect(() => {
     if (!showSuccessContent) return;
 
@@ -401,11 +401,11 @@ export default function ContactStage() {
     const ctx = gsap.context(() => {
       const words = gsap.utils.toArray<HTMLElement>(".reveal-inner");
       const body = gsap.utils.toArray<HTMLElement>(".contact-success-body");
-      const calendly = gsap.utils.toArray<HTMLElement>(".contact-calendly");
+      const booking = gsap.utils.toArray<HTMLElement>(".contact-booking");
 
       if (reduced) {
         gsap.set(words, { y: "0%", opacity: 1, rotateZ: 0, filter: "blur(0px)" });
-        gsap.set([...body, ...calendly], { opacity: 1, y: 0, scale: 1 });
+        gsap.set([...body, ...booking], { opacity: 1, y: 0, scale: 1 });
         return;
       }
 
@@ -444,10 +444,10 @@ export default function ContactStage() {
       //
       // Transform-only, and on the wrapper rather than the iframe — scaling an
       // iframe forces a re-raster of third-party content. The wrapper's fixed
-      // height (see CalendlyEmbed) is untouched, so nothing here shifts layout.
-      if (calendly.length) {
+      // height (see BookingEmbed) is untouched, so nothing here shifts layout.
+      if (booking.length) {
         tl.fromTo(
-          calendly,
+          booking,
           { opacity: 0, y: 24, scale: 0.98 },
           { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" },
           "+=0.6"
@@ -553,7 +553,7 @@ export default function ContactStage() {
         {/* ── Left: Heading and Form ────────────────────────── */}
         {/* Widens to the full container on success. The scheduler is a fixed-
             layout third-party page: inside the 65% column it gets ~800px, which
-            is below the width Calendly needs for its desktop layout but above
+            is below the width a booking page needs for its desktop layout but above
             the point where it collapses to its mobile one — so it overflowed
             and showed its own scrollbars. Those scrollbars can't be styled
             (cross-origin iframe; the global scrollbar-hiding rules in
@@ -632,14 +632,8 @@ export default function ContactStage() {
                   {successBody}
                 </p>
 
-                <div className="contact-calendly">
-                  {/* Narrow on the discriminant: name/email live only on the
-                      success variant, and showSuccessContent is a separate
-                      boolean TypeScript can't use to narrow `state`. */}
-                  <CalendlyEmbed
-                    name={state.status === "success" ? state.name : undefined}
-                    email={state.status === "success" ? state.email : undefined}
-                  />
+                <div className="contact-booking">
+                  <BookingEmbed />
                 </div>
               </div>
             ) : (

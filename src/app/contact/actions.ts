@@ -80,12 +80,8 @@ async function clientIp(): Promise<string> {
  * an automated submitter exactly which guard tripped, and invites a retry with
  * that field cleared. Silence gives it nothing to learn from.
  */
-function fakeSuccess(values: ContactValues): ContactState {
-  return {
-    status: "success",
-    name: values.name ?? "",
-    email: values.email ?? "",
-  };
+function fakeSuccess(): ContactState {
+  return { status: "success" };
 }
 
 export async function submitContact(
@@ -99,14 +95,14 @@ export async function submitContact(
 
   // ── Bot checks, before any real work ────────────────────────────────────
   if (readField(formData, HONEYPOT_FIELD)) {
-    return fakeSuccess(values);
+    return fakeSuccess();
   }
 
   const stamped = Number(readField(formData, TIMING_FIELD));
   if (Number.isFinite(stamped) && stamped > 0) {
     const age = Date.now() - stamped;
     if (age < MIN_FILL_MS || age > MAX_FORM_AGE_MS) {
-      return fakeSuccess(values);
+      return fakeSuccess();
     }
   }
   // An absent or unparseable stamp is treated as "unknown, allow" on purpose:
@@ -158,9 +154,5 @@ export async function submitContact(
     };
   }
 
-  return {
-    status: "success",
-    name: result.data.name,
-    email: result.data.email,
-  };
+  return { status: "success" };
 }

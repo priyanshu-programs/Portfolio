@@ -33,10 +33,6 @@ export type ContactFieldErrors = Partial<Record<ContactFieldName, string>>;
  * A discriminated union rather than a bag of optionals, so the success branch
  * can't be read while errors are still populated.
  *
- * `success` carries `name` and `email` because they prefill the Calendly embed.
- * Routing the prefill through the server means the values shown to Calendly are
- * exactly what passed validation and went out in the email — never raw input.
- *
  * `error` echoes `values` back so a submission survives a failed validation pass
  * with JavaScript disabled. Without this the browser re-renders from the server
  * with empty inputs and the visitor loses everything they typed. The inputs read
@@ -51,7 +47,7 @@ export type ContactState =
       formError?: string;
       values: ContactValues;
     }
-  | { status: "success"; name: string; email: string };
+  | { status: "success" };
 
 export const INITIAL_CONTACT_STATE: ContactState = { status: "idle" };
 

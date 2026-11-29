@@ -31,7 +31,7 @@ export const contact = defineType({
       rows: 3,
       group: "content",
       description:
-        'Shown under the success heading, above the Calendly embed. Defaults to "If you want to move faster, pick a time now. Otherwise I\'ll reply by email.".',
+        'Shown under the success heading, above the booking calendar. Defaults to "If you want to move faster, pick a time now. Otherwise I\'ll reply by email.".',
     }),
     defineField({
       name: "submitLabel",
