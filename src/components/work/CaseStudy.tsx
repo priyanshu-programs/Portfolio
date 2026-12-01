@@ -171,8 +171,7 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                   {project.services}
                 </span>
                 {/* Ties each case study back to the person (entity) page:
-                    answer engines asked "who designed vs who built" in every
-                    captured query (geo-research/REPORT.md). */}
+                    answer engines ask "who designed vs who built". */}
                 <span
                   className="mt-4 block font-medium text-[0.866rem] uppercase opacity-60"
                   style={{ fontFamily: "var(--font-manrope-stack)" }}

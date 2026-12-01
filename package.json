@@ -10,15 +10,7 @@
     "lint": "eslint",
     "sanity": "sanity dev",
     "sanity:build": "sanity build",
-    "sanity:deploy": "sanity deploy",
-    "sanity:seed": "node --env-file=.env.local --import tsx scripts/sanity/seed.mts",
-    "sanity:seed-testimonials": "node --env-file=.env.local --import tsx scripts/sanity/seed-testimonials.mts",
-    "sanity:verify": "node --env-file=.env.local --import tsx scripts/sanity/verify.mts",
-    "sanity:check-webhook": "node --env-file=.env.local --import tsx scripts/sanity/check-webhook.mts",
-    "sanity:delete-placeholders": "node --env-file=.env.local --import tsx scripts/sanity/delete-placeholder-projects.mts",
-    "sanity:fix-service-linebreak": "node --env-file=.env.local --import tsx scripts/sanity/fix-service-card-linebreak.mts",
-    "seo:prepare": "node --env-file=.env.local --import tsx scripts/sanity/seo-refresh.mts",
-    "indexnow:ping": "node --env-file=.env.local --import tsx scripts/indexnow-ping.mts"
+    "sanity:deploy": "sanity deploy"
   },
   "dependencies": {
     "@paper-design/shaders": "^0.0.80",

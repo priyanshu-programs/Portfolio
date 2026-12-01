@@ -21,9 +21,7 @@ export const sanityConfigured = Boolean(projectId);
  * no trace in the build log. Fail the build instead.
  *
  * `NEXT_PUBLIC_*` is inlined at build time, so this fires during `next build`
- * on the host — the only moment where the value still matters. The scripts in
- * scripts/sanity/ raise their own clearer errors from writeClient.ts before
- * reaching a query, and run under NODE_ENV=development anyway.
+ * on the host — the only moment where the value still matters.
  */
 if (!projectId && process.env.NODE_ENV === "production") {
   throw new Error(

@@ -63,3 +63,26 @@ zajno-*
 # personal files (not part of the app)
 /personal/
 .reanimate/
+
+# personal / agent / research files: kept locally, never published
+/.claude/
+/.trail/
+/seo/
+/geo-research/
+/og-research/
+/artifacts/
+/assets/
+/listings.md
+/CLAUDE.md
+/AGENTS.md
+/plan.md
+/updates.md
+/.ignore
+/fit-test.js
+/components.json
+/README.md
+/SANITY_SETUP.md
+/src/lib/sanity/writeClient.ts
+# CMS/SEO maintenance scripts (local only); predev's cache guard stays
+/scripts/*
+!/scripts/ensure-clean-next.mjs
