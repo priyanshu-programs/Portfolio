@@ -6,7 +6,7 @@ import { useSiteContent } from "@/components/ContentProvider";
 const NAV_LINKS = [
   { label: "Work", href: "/work" },
   { label: "About", href: "/about" },
-  { label: "Services", href: "/#services" },
+  { label: "Services", href: "/services" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -23,10 +23,14 @@ const DEFAULT_NAME = "Priyanshu Roy";
 export default function Footer() {
   const settings = useSiteContent()?.settings;
   const navLinks = (settings?.navLinks?.length ? settings.navLinks : NAV_LINKS).map(
-    (link) =>
-      link.label.trim().toLowerCase() === "contact"
-        ? { ...link, href: "/contact" }
-        : link,
+    (link) => {
+      // Pinned in code like Contact: the CMS copy of this link still points
+      // at the old "/#services" home-page anchor.
+      const label = link.label.trim().toLowerCase();
+      if (label === "contact") return { ...link, href: "/contact" };
+      if (label === "services") return { ...link, href: "/services" };
+      return link;
+    },
   );
   const socials = settings?.socials?.length ? settings.socials : SOCIALS;
   const timezone = settings?.timezone ?? DEFAULT_TIMEZONE;

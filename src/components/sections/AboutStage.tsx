@@ -444,6 +444,9 @@ export default function AboutStage() {
                     {s.label}
                   </span>
                 </span>
+                {/* Invisible separator: without it the links' text runs
+                    together ("XLinkedInInstagram") in Google's snippet. */}
+                <span className="sr-only"> · </span>
               </a>
             ))}
             <a

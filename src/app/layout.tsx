@@ -12,7 +12,7 @@ import { ARM_SCRIPT } from "@/lib/landingIntroArm";
 import { SITE_URL, absoluteUrl } from "@/lib/siteUrl";
 import JsonLd from "@/components/JsonLd";
 import SkipLink from "@/components/ui/SkipLink";
-import { SEO_TITLE, SEO_DESCRIPTION, PERSON_JOB_TITLE } from "@/lib/seo";
+import { SEO_TITLE, SEO_DESCRIPTION, PERSON_JOB_TITLE, personSameAs } from "@/lib/seo";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -169,9 +169,7 @@ export default async function RootLayout({
         // with clients worldwide and does not publish a city or country.
         ...(awards.length ? { award: awards } : {}),
         ...(settings?.email ? { email: settings.email } : {}),
-        ...(settings?.socials?.length
-          ? { sameAs: settings.socials.map((s) => s.href).filter(Boolean) }
-          : {}),
+        sameAs: personSameAs(settings?.socials),
       },
       {
         "@type": "WebSite",

@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/") },
     { url: absoluteUrl("/work") },
     { url: absoluteUrl("/about") },
+    { url: absoluteUrl("/services") },
     { url: absoluteUrl("/contact") },
     { url: absoluteUrl("/privacy"), lastModified: LEGAL_LAST_MODIFIED },
     { url: absoluteUrl("/terms"), lastModified: LEGAL_LAST_MODIFIED },

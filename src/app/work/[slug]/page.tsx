@@ -8,6 +8,11 @@ import JsonLd from "@/components/JsonLd";
 import { webPageNode } from "@/lib/schema";
 import { caseStudyDescription } from "@/lib/seo";
 
+/** Other names a project is searched under, emitted as schema.org alternateName. */
+const ALTERNATE_NAMES: Record<string, string[]> = {
+  "a2-studios": ["A2 Studio", "Atwo Studios", "Atwo A2"],
+};
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
@@ -116,6 +121,9 @@ export default async function CaseStudyPage({ params }: PageProps) {
         "@type": "CreativeWork",
         "@id": absoluteUrl(`/work/${slug}#work`),
         name: project.title,
+        // Spellings people actually search (Search Console, 2026-11-30):
+        // "a2 studio" ranked 22.8 against 8.2 for "a2 studios".
+        ...(ALTERNATE_NAMES[slug] ? { alternateName: ALTERNATE_NAMES[slug] } : {}),
         url: absoluteUrl(`/work/${slug}`),
         ...(project.summary ? { abstract: project.summary } : {}),
         ...(project.cover ? { image: project.cover } : {}),

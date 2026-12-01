@@ -4,8 +4,9 @@
    (Design Engineering), browser → server → database (Full Stack), work flowing
    through an AI chip (AI Automation).
 
-   Each drawing is a pure function of time that returns SVG markup, written
-   straight into the node so nothing re-renders 60 times a second. The markup is
+   Each drawing is a pure function of time that returns SVG markup. Frames are
+   reconciled into persistent elements so static text and geometry are not
+   discarded and laid out again on every tick. The markup is
    built only from the constants in this file. The loop runs only while the
    drawing is on screen; reduced motion gets one still frame. */
 
@@ -120,8 +121,8 @@ const stack = (t: number) => {
   const inGap = (x: number) => x < 90 || x > 132;
   const gx = 72 + 78 * go;
   const bx = 150 - 78 * back;
-  if (go > 0 && go < 1 && inGap(gx)) s += C(gx, 80, 3.4, fill());
-  if (back > 0 && back < 1 && inGap(bx)) s += R(bx - 3.5, 76.5, 7, 7, 1, fill());
+  s += C(gx, 80, 3.4, `${fill()} opacity="${go > 0 && go < 1 && inGap(gx) ? 1 : 0}"`);
+  s += R(bx - 3.5, 76.5, 7, 7, 1, `${fill()} opacity="${back > 0 && back < 1 && inGap(bx) ? 1 : 0}"`);
   return s;
 };
 
@@ -163,12 +164,8 @@ const automation = (t: number, w: number) => {
       `M${inX} ${y}C${c1} ${y} ${c2} 80 ${chipL} 80M${chipR} 80C${d1} 80 ${d2} ${y} ${outX} ${y}`,
       'opacity=".4"',
     );
-    if (a > 0 && a < 1) {
-      s += C(bezier(inX, c1, c2, chipL, a), bezier(y, y, 80, 80, a), 3, fill());
-    }
-    if (b > 0 && b < 1) {
-      s += C(bezier(chipR, d1, d2, outX, b), bezier(80, 80, y, y, b), 3, fill());
-    }
+    s += C(bezier(inX, c1, c2, chipL, a), bezier(y, y, 80, 80, a), 3, `${fill()} opacity="${a > 0 && a < 1 ? 1 : 0}"`);
+    s += C(bezier(chipR, d1, d2, outX, b), bezier(80, 80, y, y, b), 3, `${fill()} opacity="${b > 0 && b < 1 ? 1 : 0}"`);
     s += C(tick, y, 15, done ? fill() : 'opacity=".5"');
     s += L(
       `M${tick - 7} ${y}l5 5 9-10`,
@@ -206,6 +203,32 @@ const FIGURES: Record<
   automation: { top: 10, height: 144, minWidth: 196, maxWidth: 300, draw: automation },
 };
 
+/** Both trees come exclusively from the fixed, local drawing functions above.
+ * Keep the live tree intact; only changed attributes and text need updating. */
+function updateSvgFrame(current: Element, next: Element) {
+  for (let i = 0; i < next.children.length; i++) {
+    const incoming = next.children[i];
+    const existing = current.children[i];
+    if (!existing) {
+      current.appendChild(incoming.cloneNode(true));
+      continue;
+    }
+    if (existing.tagName !== incoming.tagName) {
+      current.replaceChild(incoming.cloneNode(true), existing);
+      continue;
+    }
+    for (const attr of Array.from(existing.attributes)) {
+      if (!incoming.hasAttribute(attr.name)) existing.removeAttribute(attr.name);
+    }
+    for (const attr of Array.from(incoming.attributes)) {
+      if (existing.getAttribute(attr.name) !== attr.value) existing.setAttribute(attr.name, attr.value);
+    }
+    if (incoming.children.length) updateSvgFrame(existing, incoming);
+    else if (existing.textContent !== incoming.textContent) existing.textContent = incoming.textContent;
+  }
+  while (current.children.length > next.children.length) current.lastElementChild?.remove();
+}
+
 export default function ServiceFigure({
   kind,
   background,
@@ -225,9 +248,15 @@ export default function ServiceFigure({
 
     let width = minWidth;
     let shown = STILL_FRAME;
+    let previousMarkup = "";
+    const nextFrame = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const paint = (t: number) => {
       shown = t;
-      svg.innerHTML = draw(t, width);
+      const markup = draw(t, width);
+      if (markup === previousMarkup) return;
+      nextFrame.innerHTML = markup;
+      updateSvgFrame(svg, nextFrame);
+      previousMarkup = markup;
     };
     const fit = () => {
       const box = svg.getBoundingClientRect();
@@ -246,11 +275,18 @@ export default function ServiceFigure({
 
     let frame = 0;
     let last: number | null = null;
+    let paintedFrame = -1;
     let t = 0;
     const tick = (now: number) => {
       if (last !== null) t = (t + Math.min(0.1, (now - last) / 1000)) % LOOP_SECONDS;
       last = now;
-      paint(t);
+      // High-refresh phones need not rebuild even the detached frame at 120Hz.
+      // Time still advances every tick, so this changes cost, not playback speed.
+      const nextPaint = Math.floor(now * 0.06);
+      if (nextPaint !== paintedFrame) {
+        paint(t);
+        paintedFrame = nextPaint;
+      }
       frame = requestAnimationFrame(tick);
     };
 

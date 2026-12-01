@@ -2,7 +2,7 @@
 
 import Link from "@/components/transition/SmartLink";
 import { coalescedRefresh } from "@/lib/scrollRefresh";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 /**
  * Home-page FAQ. Written for answer engines as much as for people:
@@ -32,7 +32,9 @@ const A = ({ href, children }: { href: string; children: ReactNode }) => (
   </Link>
 );
 
-const FAQS: { q: string; a: ReactNode }[] = [
+export type FaqItem = { q: string; a: ReactNode };
+
+export const FAQS: FaqItem[] = [
   {
     q: "Who is Priyanshu Roy?",
     a: (
@@ -85,8 +87,9 @@ const FAQS: { q: string; a: ReactNode }[] = [
     a: (
       <>
         Most projects take one to six weeks from the first call to launch. A landing page takes
-        about one week, a full website or web app two to four weeks, and an AI automation two to
-        six weeks, depending on how many tools it connects to. You get a timeline with milestones
+        about one week, brand and interface design two to three weeks, a full website or web app
+        two to four weeks, and an AI automation two to six weeks, depending on how many tools it
+        connects to. You get a timeline with milestones
         before work starts.
       </>
     ),
@@ -136,27 +139,55 @@ const FAQS: { q: string; a: ReactNode }[] = [
       </>
     ),
   },
+  {
+    q: "Who owns the code and accounts after the project?",
+    a: (
+      <>
+        You own the code, the design files, the domain and every account once the final payment is
+        made. At handover you get all the logins and a walkthrough. During the project I work only
+        in the tools the job needs, through accounts you control, and I remove my access when the
+        project ends. I keep the right to reuse my own general tools and building blocks, and to
+        show the finished work in my portfolio.
+      </>
+    ),
+  },
 ];
 
-export default function Faq() {
+/**
+ * Defaults are the home page's questions and heading. /services passes its own
+ * subset, so one accordion serves both pages.
+ */
+export default function Faq({
+  items = FAQS,
+  containerStyle,
+  heading = (
+    <>
+      Questions <span className="text-[#858EA3]">you might ask.</span>
+    </>
+  ),
+}: {
+  items?: FaqItem[];
+  containerStyle?: CSSProperties;
+  heading?: ReactNode;
+} = {}) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
     <section
       aria-labelledby="faq-heading"
       className="relative w-full bg-[#FFFCFA] pb-[clamp(64px,7vw,128px)] pt-[clamp(48px,5vw,96px)] text-[#1D222E]"
-      style={{ paddingLeft: GUTTER, paddingRight: GUTTER }}
+      style={{ paddingLeft: GUTTER, paddingRight: GUTTER, ...containerStyle }}
     >
       <h2
         id="faq-heading"
         className="text-[31px] leading-[1.3] tracking-[-0.01em] sm:text-[42px] lg:text-[clamp(28px,2.55vw,calc(48px*var(--fluid-scale)))]"
         style={MANROPE_MEDIUM}
       >
-        Questions <span className="text-[#858EA3]">you might ask.</span>
+        {heading}
       </h2>
 
       <div className="mt-[clamp(28px,3vw,56px)] flex flex-col gap-[10px]">
-        {FAQS.map(({ q, a }, index) => (
+        {items.map(({ q, a }, index) => (
           <div
             key={q}
             className="rounded-[8px] bg-[#ebebeb]"

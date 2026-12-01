@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -12,12 +13,36 @@ import { useSiteContent } from "@/components/ContentProvider";
 const DEFAULT_NAME = "Priyanshu Roy";
 const DEFAULT_EMAIL = "priyanshuroy.official19@gmail.com";
 
+const ServicesCarousel = dynamic(() => import("./arc-card-carousel"), {
+  ssr: false,
+  loading: () => (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <Image src="/images/services/menu-full-stack.webp" alt="" width={600} height={800} className="h-auto w-[38%] rounded-lg" />
+    </div>
+  ),
+});
+const SERVICE_PREVIEWS = [
+  { image: "/images/services/menu-design.webp", title: "Design Engineering", meta: "Brand identity & interfaces" },
+  { image: "/images/services/menu-full-stack.webp", title: "Full Stack Engineering", meta: "Websites & applications" },
+  { image: "/images/services/menu-ai.webp", title: "AI Automation", meta: "Connected tools & workflows" },
+];
+
 const MENU_LINKS = [
   { label: "Home", href: "/", image: "/images/menu-home.webp" },
   { label: "Work", href: "/work", image: "/images/menu-work.webp" },
+  { label: "Services", href: "/services", image: "/images/services/menu-full-stack.webp" },
   { label: "About", href: "/about", image: "/images/menu-about.webp" },
   { label: "Contact", href: "/contact", image: "/images/menu-contact.webp" },
 ];
+
+/** One short alt per menu image: what it is, not every detail in it. */
+const MENU_IMAGE_ALT: Record<string, string> = {
+  "/images/menu-home.webp": "Portrait of Priyanshu Roy",
+  "/images/menu-work.webp": "Priyanshu Roy at work",
+  "/images/services/menu-full-stack.webp": "Close-up eye with code reflected across the face",
+  "/images/menu-about.webp": "Priyanshu Roy surrounded by microphones",
+  "/images/menu-contact.webp": "Priyanshu Roy on the phone",
+};
 
 const MENU_TAGS = ["Design", "Development", "Interactive"];
 
@@ -49,16 +74,30 @@ export default function FloatingMenu() {
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   });
   const activeImage = hoveredLink?.image ?? activeLink?.image ?? menuImage;
+  const servicesSelected = (hoveredLink ?? activeLink)?.href === "/services";
+  const [desktopPreview, setDesktopPreview] = useState(false);
+  const [servicesRequested, setServicesRequested] = useState(false);
+  const showServices = isOpen && desktopPreview && servicesSelected;
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const sync = () => setDesktopPreview(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   const [imageQueue, setImageQueue] = useState<{ id: string; src: string }[]>([
     { id: activeImage, src: activeImage },
   ]);
 
   useEffect(() => {
-    setImageQueue((prev) => {
+    const frame = requestAnimationFrame(() => setImageQueue((prev) => {
       if (prev[prev.length - 1].src === activeImage) return prev;
-      return [...prev, { id: activeImage + Date.now(), src: activeImage }];
-    });
+      // A quick sweep through the menu only needs the outgoing and incoming images.
+      return [prev[prev.length - 1], { id: activeImage + Date.now(), src: activeImage }];
+    }));
+    return () => cancelAnimationFrame(frame);
   }, [activeImage]);
 
   const handleAnimationEnd = useCallback((id: string) => {
@@ -330,7 +369,7 @@ export default function FloatingMenu() {
                 <Fragment key={img.id}>
                   <Image
                     src={img.src}
-                    alt="Priyanshu Roy working across identity and web"
+                    alt={MENU_IMAGE_ALT[img.src] ?? ""}
                     fill
                     sizes="45vw"
                     className={`object-cover ${
@@ -352,6 +391,15 @@ export default function FloatingMenu() {
                 </Fragment>
               );
             })}
+            {(servicesRequested || showServices) && desktopPreview && (
+              <div
+                inert={!showServices}
+                aria-hidden={!showServices}
+                className={`absolute inset-0 z-[3] bg-[#fdfdfd] transition-opacity duration-300 ${showServices ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+              >
+                <ServicesCarousel items={SERVICE_PREVIEWS} enabled={showServices} autoRotate arc={1.05} cardSize={0.38} cardRatio={0.704} />
+              </div>
+            )}
             <div className="absolute left-10 top-[39.6px] text-[20px] font-light tracking-[-0.01em] text-white pointer-events-none mix-blend-difference z-[4]">
               {name}
             </div>
@@ -382,8 +430,14 @@ export default function FloatingMenu() {
                                 // rather than a burst. No debounce here.
                                 playSound("hover-tick");
                                 setHoveredLabel(item.label);
+                                if (item.href === "/services") setServicesRequested(true);
                               }}
-                              onMouseLeave={() => setHoveredLabel(null)}
+                              onMouseLeave={() => { if (item.href !== "/services") setHoveredLabel(null); }}
+                              onFocus={() => {
+                                setHoveredLabel(item.label);
+                                if (item.href === "/services") setServicesRequested(true);
+                              }}
+                              onBlur={() => { if (item.href !== "/services") setHoveredLabel(null); }}
                               className="relative group inline-block text-[clamp(46px,7vw,calc(90px*var(--fluid-scale)))] font-light leading-[1.05] tracking-normal"
                             >
                               {item.label}

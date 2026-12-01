@@ -3,6 +3,7 @@ import type { SiteSettings } from "@/lib/sanity/types";
 export const NAV_LINKS = [
   { label: "Work", href: "/work" },
   { label: "About", href: "/about" },
+  { label: "Services", href: "/services" },
   { label: "Contact", href: "/contact" },
 ];
 

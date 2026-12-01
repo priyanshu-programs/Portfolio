@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "@/components/transition/SmartLink";
 import { useSiteContent } from "@/components/ContentProvider";
+import styles from "./WorkCta.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -57,8 +58,7 @@ export default function WorkCta() {
       // words whose turn hasn't come would otherwise sit at their resting place.
       gsap.set(".work-cta-word", { yPercent: 100, opacity: 0 });
 
-      gsap
-        .timeline({
+      const timeline = gsap.timeline({
           defaults: { ease: "none" },
           scrollTrigger: {
             trigger: section,
@@ -71,14 +71,17 @@ export default function WorkCta() {
         .fromTo(
           ".work-cta-pill",
           {
-            width: () => section.offsetWidth,
-            height: () => section.offsetHeight / 2,
-            borderRadius: 0,
+            clipPath: "inset(0px 0px round 0px)",
           },
           {
-            width: () => vw(phone() ? 80 : 50),
-            height: () => vw(phone() ? 30 : 20),
-            borderRadius: () => vw(25),
+            // Fixed-size artwork underneath; only the visible aperture changes.
+            // Resizing the link itself laid out every image on each scroll tick.
+            clipPath: () => {
+              const stage = section.firstElementChild as HTMLElement;
+              const insetY = (stage.clientHeight - vw(phone() ? 30 : 20)) / 2;
+              const insetX = (stage.clientWidth - vw(phone() ? 80 : 50)) / 2;
+              return `inset(${insetY}px ${insetX}px round ${vw(25)}px)`;
+            },
             duration: 0.25,
           },
           0
@@ -93,10 +96,18 @@ export default function WorkCta() {
         )
         .fromTo(".work-cta-note", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 0.17);
 
+      if (hasImages) {
+        timeline.fromTo(".work-cta-wall", { scale: 1 }, {
+          scale: () => phone() ? 0.8 : 0.5, duration: 0.25,
+        }, 0);
+      }
+
       const drift = gsap.utils.toArray<HTMLElement>(".work-cta-column").map(
         (column, i) =>
-          gsap.to(column.children, {
-            yPercent: i % 2 ? -100 : 100,
+          gsap.to(column, {
+            // One composited layer per column, instead of one per image group.
+            yPercent: i % 2 ? -100 / GROUPS : 100 / GROUPS,
+            force3D: true,
             duration: 20,
             ease: "none",
             repeat: -1,
@@ -104,10 +115,11 @@ export default function WorkCta() {
           })
       );
       // The loop only runs while the wall can be seen.
-      const visible = new IntersectionObserver(([entry]) => {
-        drift.forEach((tween) => tween.paused(!entry.isIntersecting));
-      });
+      let inView = false;
+      const syncDrift = () => drift.forEach((tween) => tween.paused(!inView || document.hidden));
+      const visible = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; syncDrift(); });
       visible.observe(section);
+      document.addEventListener("visibilitychange", syncDrift);
 
       // The filters and list/grid toggle above change the page height, which
       // would leave the trigger's cached start and end stale.
@@ -120,6 +132,7 @@ export default function WorkCta() {
 
       return () => {
         visible.disconnect();
+        document.removeEventListener("visibilitychange", syncDrift);
         resized.disconnect();
         cancelAnimationFrame(frame);
       };
@@ -132,17 +145,17 @@ export default function WorkCta() {
     <section
       ref={sectionRef}
       aria-labelledby="work-cta-heading"
-      className="relative w-full motion-safe:h-[200svh]"
+      className={`${styles.section} relative w-full`}
     >
       <div className="relative flex h-svh w-full items-center justify-center overflow-hidden motion-safe:sticky motion-safe:top-0">
         <Link
           href="/contact"
-          className="work-cta-pill relative isolate flex h-[30vw] w-[80vw] shrink-0 transform-gpu items-center justify-center overflow-hidden rounded-[25vw] bg-black md:h-[20vw] md:w-[50vw]"
+          className={`${styles.pill} work-cta-pill relative isolate flex h-svh w-full shrink-0 items-center justify-center overflow-hidden bg-black`}
         >
           {hasImages && (
             <span
               aria-hidden="true"
-              className="absolute flex w-[170%] -rotate-[15deg] bg-black md:w-[120%]"
+              className={`${styles.wall} work-cta-wall absolute flex w-[170%] bg-black md:w-[120%]`}
             >
               {Array.from({ length: COLUMNS }, (_, column) => (
                 <span

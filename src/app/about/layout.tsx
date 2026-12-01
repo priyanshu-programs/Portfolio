@@ -3,11 +3,11 @@ import { getSiteContent } from "@/lib/sanity/getSiteContent";
 import JsonLd from "@/components/JsonLd";
 import { graph, PERSON_ID, webPageNode } from "@/lib/schema";
 import { absoluteUrl } from "@/lib/siteUrl";
-import { PERSON_JOB_TITLE } from "@/lib/seo";
+import { PERSON_JOB_TITLE, personSameAs } from "@/lib/seo";
 
 const DEFAULT_TITLE = "About — Priyanshu Roy";
 const DEFAULT_DESCRIPTION =
-  "Meet Priyanshu Roy, an AI operator and full stack developer building business automations, custom software, websites, and brand identities.";
+  "Priyanshu Roy is an AI operator and full stack developer who builds AI automations, custom software and websites. Recent work: A2 Studios and PujoGo.";
 
 /**
  * The page itself is a client component (it owns a GSAP timeline), so it can't
@@ -82,9 +82,7 @@ export default async function AboutLayout({
               url: absoluteUrl("/"),
               jobTitle: PERSON_JOB_TITLE,
               image: content?.hero?.portrait ?? absoluteUrl("/images/hero-portrait.webp"),
-              ...(content?.settings?.socials?.length
-                ? { sameAs: content.settings.socials.map((s) => s.href).filter(Boolean) }
-                : {}),
+              sameAs: personSameAs(content?.settings?.socials),
             },
           },
         ])}

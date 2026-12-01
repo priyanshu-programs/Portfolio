@@ -1,0 +1,22 @@
+.pill {
+  --pill-width: 80vw;
+  --pill-height: 30vw;
+  contain: layout paint;
+  clip-path: inset(calc((100% - var(--pill-height)) / 2) calc((100% - var(--pill-width)) / 2) round 25vw);
+}
+
+.wall { transform: rotate(-15deg) scale(0.8); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .section { height: 165svh; }
+}
+
+@media (min-width: 768px) {
+  .pill { --pill-width: 50vw; --pill-height: 20vw; }
+  .wall { transform: rotate(-15deg) scale(0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section :global(.work-cta-word) { transform: none !important; opacity: 1 !important; }
+  .section :global(.work-cta-label), .section :global(.work-cta-note) { opacity: 1 !important; }
+}
