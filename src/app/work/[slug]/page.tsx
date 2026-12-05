@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import CaseStudy from "@/components/work/CaseStudy";
+import { ImageBlurProvider } from "@/components/ui/SiteImage";
 import { getCaseStudy, getWorkSlugs } from "@/lib/sanity/getCaseStudy";
 import { getSiteContent } from "@/lib/sanity/getSiteContent";
 import { absoluteUrl } from "@/lib/siteUrl";
@@ -157,7 +158,10 @@ export default async function CaseStudyPage({ params }: PageProps) {
   return (
     <>
       <JsonLd data={structuredData} />
-      <CaseStudy project={project} />
+      {/* Blur previews for this page's own images (cover, gallery, next project). */}
+      <ImageBlurProvider map={project.blur}>
+        <CaseStudy project={project} />
+      </ImageBlurProvider>
     </>
   );
 }

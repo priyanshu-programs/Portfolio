@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import Link from "@/components/transition/SmartLink";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";

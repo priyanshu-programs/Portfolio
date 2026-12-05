@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import PageWrapper from "@/components/transition/PageWrapper";

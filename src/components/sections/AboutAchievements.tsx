@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useSiteContent } from "@/components/ContentProvider";
@@ -186,6 +186,9 @@ export default function AboutAchievements() {
                       alt={`${item.title} logo`}
                       fill
                       className="object-contain object-left"
+                      /* A small left-aligned logo: a full-box blur behind it
+                         would read as a grey tile, not a preview. */
+                      noBlur
                     />
                   </div>
                 )}

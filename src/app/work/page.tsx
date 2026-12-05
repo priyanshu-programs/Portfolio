@@ -116,6 +116,7 @@ export default function WorkPage() {
           >
             <WorkIndex projects={projects} tags={tags} />
           </section>
+
         </div>
 
         {/* Outside the gutter column: it opens full-bleed. */}

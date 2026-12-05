@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 
 /**
  * Rendered by CtaCollage as the expanding-dot reveal at the end of the home

@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { SiteContent } from "@/lib/sanity/types";
+import { ImageBlurProvider } from "@/components/ui/SiteImage";
 
 const SiteContentContext = createContext<SiteContent | null>(null);
 
@@ -14,7 +15,7 @@ export function ContentProvider({
 }) {
   return (
     <SiteContentContext.Provider value={value}>
-      {children}
+      <ImageBlurProvider map={value?.blur}>{children}</ImageBlurProvider>
     </SiteContentContext.Provider>
   );
 }

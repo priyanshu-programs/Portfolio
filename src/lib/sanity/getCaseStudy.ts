@@ -6,7 +6,7 @@ import {
   workSitemapQuery,
   workSlugsQuery,
 } from "./queries";
-import { buildImageUrl } from "./image";
+import { createImageResolver, type RawImageAsset } from "./image";
 import type { CaseStudyContent, GalleryItem, ProjectRef } from "./types";
 
 /**
@@ -190,11 +190,14 @@ interface RawOrderedItem extends Omit<ProjectRef, "thumbnail" | "cover"> {
 interface RawResult {
   project?: RawProject | null;
   ordered?: RawOrderedItem[] | null;
+  imageAssets?: RawImageAsset[] | null;
 }
 
 function normalize(raw: RawResult, slug: string): CaseStudyContent {
   const project = raw.project!;
   const ordered = raw.ordered ?? [];
+  // Same URLs as before; the resolver also notes each one's blur preview.
+  const { resolve: buildImageUrl, blur } = createImageResolver(raw.imageAssets);
 
   const gallery: GalleryItem[] = (project.gallery ?? [])
     .map((item) => ({
@@ -227,14 +230,16 @@ function normalize(raw: RawResult, slug: string): CaseStudyContent {
     pageBg: project.pageBg,
     accent: project.accent,
     galleryBg: project.galleryBg,
-    next: resolveNext(ordered, slug),
+    next: resolveNext(ordered, slug, buildImageUrl),
+    blur,
   };
 }
 
 /** The following project in display order, wrapping past the last one. */
 function resolveNext(
   ordered: RawOrderedItem[],
-  slug: string
+  slug: string,
+  buildImageUrl: ReturnType<typeof createImageResolver>["resolve"]
 ): ProjectRef | undefined {
   if (ordered.length < 2) return undefined;
 

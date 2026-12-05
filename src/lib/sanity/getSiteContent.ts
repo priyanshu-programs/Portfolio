@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { sanityClient, warnUnconfigured } from "./client";
 import { siteContentQuery } from "./queries";
-import { buildImageUrl } from "./image";
+import { createImageResolver, type RawImageAsset } from "./image";
 import type {
   SiteContent,
   WorkProject,
@@ -147,10 +147,14 @@ interface RawSiteContent {
     thumbnail?: unknown;
   })[] | null;
   tags?: (Tag | null)[] | null;
+  imageAssets?: RawImageAsset[] | null;
 }
 
 function normalize(raw: RawSiteContent): SiteContent {
+  // Same URLs as before; the resolver also notes each one's blur preview.
+  const { resolve: buildImageUrl, blur } = createImageResolver(raw.imageAssets);
   return {
+    blur,
     settings: raw.settings ?? undefined,
     hero: raw.hero
       ? { ...raw.hero, portrait: buildImageUrl(raw.hero.portrait, 1400) }

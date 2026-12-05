@@ -1,4 +1,5 @@
 import type { StructureResolver } from "sanity/structure";
+import { orderableDocumentListDeskItem } from "@sanity/orderable-document-list";
 
 const SINGLETONS: { id: string; title: string }[] = [
   { id: "siteSettings", title: "Site Settings" },
@@ -12,7 +13,7 @@ const SINGLETONS: { id: string; title: string }[] = [
   { id: "floatingMenu", title: "Floating Menu" },
 ];
 
-export const structure: StructureResolver = (S) =>
+export const structure: StructureResolver = (S, context) =>
   S.list()
     .title("Content")
     .items([
@@ -24,5 +25,11 @@ export const structure: StructureResolver = (S) =>
       ),
       S.divider(),
       S.documentTypeListItem("tag").title("Tags"),
-      S.documentTypeListItem("workProject").title("Work Projects"),
+      // Drag to reorder; the site follows this order.
+      orderableDocumentListDeskItem({
+        type: "workProject",
+        title: "Work Projects",
+        S,
+        context,
+      }),
     ]);

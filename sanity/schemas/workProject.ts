@@ -1,7 +1,6 @@
 import { defineType, defineField, defineArrayMember } from "sanity";
 import type { StringRule } from "sanity";
-
-const MAX_PINNED_HOME = 4;
+import { orderRankField, orderRankOrdering } from "@sanity/orderable-document-list";
 
 /** Accepts #rgb or #rrggbb, case-insensitive. */
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -43,11 +42,16 @@ export const workProject = defineType({
     { name: "theme", title: "Theme" },
   ],
   fields: [
+    // Drag-to-reorder rank, managed by the "Work Projects" list in the Studio.
+    // New projects land at the top; drag them where they belong.
+    orderRankField({ type: "workProject", newItemPosition: "before", group: "index" }),
+    // Legacy manual order. Hidden: kept only as a tie-break and as the seed
+    // for scripts/seed-work-order.mjs.
     defineField({
       name: "order",
-      title: "Order",
+      title: "Order (legacy)",
       type: "number",
-      description: "Lower numbers appear first.",
+      hidden: true,
       group: "index",
     }),
     defineField({
@@ -158,23 +162,10 @@ export const workProject = defineType({
       name: "pinnedHome",
       title: "Show in Recent Work (Home page)",
       type: "boolean",
-      description: `Pin this project to the home page's Recent Work section. Maximum ${MAX_PINNED_HOME} across all projects; "order" controls their sequence there. The project must also be Visible on site to appear.`,
+      description:
+        'Pin this project to the home page\'s Recent Work section. Pin as many as you like; "order" controls their sequence there. The project must also be Visible on site to appear.',
       group: "index",
       initialValue: false,
-      validation: (Rule) =>
-        Rule.custom(async (value, context) => {
-          if (!value) return true;
-          const client = context.getClient({ apiVersion: "2024-01-01" });
-          const rawId = context.document?._id;
-          const id = rawId?.replace(/^drafts\./, "");
-          const count = await client.fetch(
-            `count(*[_type == "workProject" && pinnedHome == true && !(_id in [$id, "drafts." + $id])])`,
-            { id }
-          );
-          return count < MAX_PINNED_HOME
-            ? true
-            : `Only ${MAX_PINNED_HOME} projects can be pinned to the home page. Unpin another first.`;
-        }),
     }),
     defineField({
       name: "id",
@@ -425,13 +416,7 @@ export const workProject = defineType({
       validation: hexRule,
     }),
   ],
-  orderings: [
-    {
-      title: "Order",
-      name: "orderAsc",
-      by: [{ field: "order", direction: "asc" }],
-    },
-  ],
+  orderings: [orderRankOrdering],
   preview: {
     select: {
       title: "title",

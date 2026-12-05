@@ -1,4 +1,15 @@
 /**
+ * Blur previews for every opaque image asset, keyed by asset id. Sanity writes
+ * `metadata.lqip` (a ~20px blurred JPEG as a data URL) on upload, so this costs
+ * no extra request. It is read on the server only: getSiteContent and
+ * getCaseStudy keep just the previews for images the page actually renders.
+ * Transparent cut-outs are left out on purpose; see createImageResolver.
+ */
+const IMAGE_ASSETS = /* groq */ `*[_type == "sanity.imageAsset" && metadata.isOpaque == true && defined(metadata.lqip)]{
+    _id, "lqip": metadata.lqip
+  }`;
+
+/**
  * One GROQ query fetching every site-wide content document in a single request.
  * Image fields are returned as raw Sanity image objects and resolved to URL
  * strings in getSiteContent.
@@ -48,7 +59,7 @@ export const siteContentQuery = /* groq */ `{
   "floatingMenu": *[_type == "floatingMenu"][0]{
     tags, image
   },
-  "workProjects": *[_type == "workProject" && visible != false] | order(order asc, id asc){
+  "workProjects": *[_type == "workProject" && visible != false] | order(orderRank asc, order asc, id asc){
     _id, id, title, "slug": slug.current, category, services, year,
     tags[]->{ _id, title, "slug": slug.current },
     thumbnail, bgColor,
@@ -56,7 +67,7 @@ export const siteContentQuery = /* groq */ `{
     comingSoon, comingSoonLabel,
     noteHeader, noteTitle, noteDate, noteHours, noteMeridiem
   },
-  "homeWork": *[_type == "workProject" && pinnedHome == true && visible != false] | order(order asc, id asc)[0...4]{
+  "homeWork": *[_type == "workProject" && pinnedHome == true && visible != false] | order(orderRank asc, order asc, id asc){
     _id, id, title, "slug": slug.current, category, services, year, thumbnail, bgColor,
     hoverImage, "hoverBg": hoverBg.hex,
     comingSoon, comingSoonLabel,
@@ -64,7 +75,8 @@ export const siteContentQuery = /* groq */ `{
   },
   "tags": *[_type == "tag"] | order(order asc){
     _id, title, "slug": slug.current
-  }
+  },
+  "imageAssets": ${IMAGE_ASSETS}
 }`;
 
 /**
@@ -120,8 +132,9 @@ export const caseStudyBySlugQuery = /* groq */ `{
     pageBg, accent, textColor, navColor, galleryBg
   },
   "ordered": *[_type == "workProject" && defined(slug.current) && visible != false && comingSoon != true]
-    | order(order asc, id asc){
+    | order(orderRank asc, order asc, id asc){
       title, "slug": slug.current, category, services, year, thumbnail, cover, bgColor,
       pageBg, accent, textColor, navColor
-    }
+    },
+  "imageAssets": ${IMAGE_ASSETS}
 }`;

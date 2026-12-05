@@ -6,7 +6,7 @@ import {
   shouldPlayLandingIntro,
 } from "@/components/transition/LandingIntro";
 import Link from "@/components/transition/SmartLink";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import TopNav from "@/components/ui/TopNav";
 import { useSiteContent } from "@/components/ContentProvider";
 import { resolveNavAppearance } from "@/lib/nav";
@@ -533,6 +533,10 @@ export default function Hero() {
               fill
               loading="eager"
               fetchPriority="high"
+              /* No blur preview: this is the first image requested and the
+                 desktop layout letterboxes it (object-contain), which the
+                 preview, always drawn as cover, would not match. */
+              noBlur
               sizes="(max-width: 1024px) 100vw, (max-width: 1440px) 750px, 975px"
               className="w-full h-full pointer-events-auto object-cover lg:object-contain"
               style={{

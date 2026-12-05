@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "@/components/transition/SmartLink";
@@ -30,7 +30,7 @@ const Reveal = ({ children }: { children: string }) => (
 
 const MoreWorkButton = () => {
   // Same source the /work index counts from, so the two numbers never drift.
-  // Not homeWork — that query is sliced to the 4 pinned projects.
+  // Not homeWork — that holds only the pinned projects, not all of them.
   const workCount = useSiteContent()?.workProjects?.length ?? 0;
 
   return (

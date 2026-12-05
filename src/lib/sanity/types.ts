@@ -250,6 +250,8 @@ export interface ProjectRef {
  * bodies don't ride along on every page render.
  */
 export interface CaseStudyContent {
+  /** Image URL → blurred preview, for images on this page. See createImageResolver. */
+  blur?: Record<string, string>;
   title?: string;
   slug?: string;
   category?: string;
@@ -285,6 +287,8 @@ export interface CaseStudyContent {
 }
 
 export interface SiteContent {
+  /** Image URL → blurred preview, for every site-wide image. See createImageResolver. */
+  blur?: Record<string, string>;
   settings?: SiteSettings;
   hero?: HeroContent;
   aboutWork?: AboutWorkContent;
@@ -296,7 +300,7 @@ export interface SiteContent {
   testimonials?: TestimonialItem[];
   floatingMenu?: FloatingMenuContent;
   workProjects?: WorkProject[];
-  /** Up to 4 projects pinned for the home page's Recent Work section. */
+  /** Every visible project pinned for the home page's Recent Work section. */
   homeWork?: WorkProject[];
   tags?: Tag[];
 }

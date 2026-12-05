@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useSiteContent } from "@/components/ContentProvider";
@@ -501,6 +501,10 @@ export default function AboutStage() {
                           fill
                           sizes="(max-width: 1023px) 90vw, 27vw"
                           className="object-contain"
+                          /* Inline as well as the class: next/image sizes the
+                             blur preview from style.objectFit, so this keeps
+                             the preview letterboxed the same as the photo. */
+                          style={{ objectFit: "contain" }}
                         />
                       </div>
                     </div>

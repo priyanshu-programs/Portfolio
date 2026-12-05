@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import Link from "@/components/transition/SmartLink";

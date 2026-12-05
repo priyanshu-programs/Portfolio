@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import gsap from "gsap";
 import {
   ArrowDownToLine, ArrowRight, Check, ChevronLeft, ChevronRight, Code2,
