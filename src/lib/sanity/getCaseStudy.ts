@@ -7,7 +7,8 @@ import {
   workSlugsQuery,
 } from "./queries";
 import { createImageResolver, type RawImageAsset } from "./image";
-import type { CaseStudyContent, GalleryItem, ProjectRef } from "./types";
+import type { CaseStudyContent, CoverSlide, GalleryItem, ProjectRef } from "./types";
+import { videoEmbedUrl } from "@/lib/videoEmbed";
 
 /**
  * Tighter than getSiteContent's 8s, deliberately — in production.
@@ -172,6 +173,15 @@ interface RawProject {
   summary?: string;
   liveUrl?: string;
   cover?: unknown;
+  coverSlides?: {
+    _type?: string;
+    _key?: string;
+    image?: unknown;
+    alt?: string;
+    url?: string;
+    poster?: unknown;
+    videoFile?: string;
+  }[];
   challenge?: string[];
   approach?: string[];
   galleryHeading?: string;
@@ -208,6 +218,34 @@ function normalize(raw: RawResult, slug: string): CaseStudyContent {
     // A slide whose asset failed to resolve would render as an empty card.
     .filter((item) => Boolean(item.image));
 
+  const coverSlides: CoverSlide[] = [];
+  (project.coverSlides ?? []).forEach((slide, i) => {
+    const key = slide._key ?? String(i);
+    const alt = slide.alt?.trim() || undefined;
+    if (slide._type === "coverImageSlide") {
+      const image = buildImageUrl(slide.image, 2000);
+      if (image) coverSlides.push({ kind: "image", key, image, alt });
+      return;
+    }
+    if (slide._type === "coverVideoSlide") {
+      const poster = buildImageUrl(slide.poster, 2000);
+      // An upload wins over a link; the Studio says so.
+      if (slide.videoFile) {
+        coverSlides.push({ kind: "video", key, src: slide.videoFile, poster, alt });
+        return;
+      }
+      const url = slide.url?.trim();
+      if (!url) return;
+      const embed = videoEmbedUrl(url);
+      coverSlides.push(
+        embed
+          ? { kind: "video", key, embed, poster, alt }
+          : { kind: "video", key, src: url, poster, alt }
+      );
+    }
+  });
+  const firstImageSlide = coverSlides.find((s) => s.kind === "image");
+
   return {
     title: project.title,
     slug: project.slug ?? slug,
@@ -220,7 +258,12 @@ function normalize(raw: RawResult, slug: string): CaseStudyContent {
     updatedAt: project._updatedAt,
     summary: project.summary,
     liveUrl: project.liveUrl,
-    cover: buildImageUrl(project.cover, 2000),
+    // Falls back to the first image slide so JSON-LD and link previews keep
+    // an image when an editor fills only Cover Slides.
+    cover:
+      buildImageUrl(project.cover, 2000) ??
+      (firstImageSlide?.kind === "image" ? firstImageSlide.image : undefined),
+    coverSlides,
     // Drop blank paragraphs so an empty array entry doesn't leave a gap.
     challenge: project.challenge?.filter((p) => p?.trim()),
     approach: project.approach?.filter((p) => p?.trim()),

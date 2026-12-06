@@ -260,9 +260,99 @@ export const workProject = defineType({
       title: "Cover Image",
       type: "image",
       description:
-        "Wide hero shot under the project title on the case-study page.",
+        "Wide hero shot under the project title on the case-study page. When Cover Slides below has anything in it, the slider replaces this box on the page, but this image is still used for the next-project card and link previews.",
       options: { hotspot: true },
       group: "caseStudy",
+    }),
+    defineField({
+      name: "coverSlides",
+      title: "Cover Slides",
+      type: "array",
+      description:
+        "Images and videos for the big box under the title. Two or more add arrows on both sides to move between them. Drag to reorder. Leave empty to show the single Cover Image instead.",
+      group: "caseStudy",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "coverImageSlide",
+          title: "Image",
+          fields: [
+            defineField({
+              name: "image",
+              title: "Image",
+              type: "image",
+              description: "Shown at 16:10. Upload around 2400×1500.",
+              options: { hotspot: true },
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: "alt",
+              title: "Alt text",
+              type: "string",
+              description: "A few words on what the image is.",
+            }),
+          ],
+          preview: {
+            select: { title: "alt", media: "image" },
+            prepare: ({ title, media }) => ({
+              title: title || "Image",
+              subtitle: "Image",
+              media,
+            }),
+          },
+        }),
+        defineArrayMember({
+          type: "object",
+          name: "coverVideoSlide",
+          title: "Video",
+          fields: [
+            defineField({
+              name: "file",
+              title: "Upload video",
+              type: "file",
+              description:
+                "An MP4 or WebM file. Plays with controls in the box. Leave empty if you use a link instead.",
+              options: { accept: "video/mp4,video/webm,video/quicktime" },
+            }),
+            defineField({
+              name: "url",
+              title: "Or video link",
+              type: "url",
+              description:
+                "A YouTube or Vimeo link, or a direct link to an .mp4 file. Used only when no video is uploaded.",
+              validation: (Rule) => Rule.uri({ scheme: ["http", "https"] }),
+            }),
+            defineField({
+              name: "poster",
+              title: "Poster image",
+              type: "image",
+              description:
+                "Optional still shown before an uploaded video plays. YouTube and Vimeo use their own.",
+              options: { hotspot: true },
+            }),
+            defineField({
+              name: "alt",
+              title: "Label",
+              type: "string",
+              description: "A few words on what the video shows.",
+            }),
+          ],
+          validation: (Rule) =>
+            Rule.custom((value: { file?: { asset?: unknown }; url?: string } | undefined) =>
+              value?.file?.asset || value?.url?.trim()
+                ? true
+                : "Upload a video or paste a link."
+            ),
+          preview: {
+            select: { title: "alt", url: "url", media: "poster", file: "file.asset.originalFilename" },
+            prepare: ({ title, url, media, file }) => ({
+              title: title || file || url || "Video",
+              subtitle: file ? "Video (uploaded)" : "Video (link)",
+              media,
+            }),
+          },
+        }),
+      ],
     }),
     defineField({
       name: "summary",

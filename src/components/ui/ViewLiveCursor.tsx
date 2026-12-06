@@ -6,10 +6,20 @@ import gsap from "gsap";
 
 export default function ViewLiveCursor({
   containerRef,
+  disabled = false,
 }: {
   containerRef: React.RefObject<HTMLElement | null>;
+  /** Hides the cursor while true, e.g. over a video slide in the cover slider. */
+  disabled?: boolean;
 }) {
   const cursorRef = useRef<HTMLDivElement>(null);
+  // Read inside the pointer handlers, so toggling it doesn't rebuild them.
+  const disabledRef = useRef(disabled);
+  const recheckRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    disabledRef.current = disabled;
+    recheckRef.current?.();
+  }, [disabled]);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -37,7 +47,8 @@ export default function ViewLiveCursor({
 
     const updateCursor = (clientX: number, clientY: number) => {
       const rect = container.getBoundingClientRect();
-      const inside = 
+      const inside =
+        !disabledRef.current &&
         clientX >= rect.left && 
         clientX <= rect.right && 
         clientY >= rect.top && 
@@ -74,11 +85,16 @@ export default function ViewLiveCursor({
       updateCursor(lastX, lastY);
     };
 
+    recheckRef.current = () => {
+      if (isActive && hasPointer) updateCursor(lastX, lastY);
+    };
+
     window.addEventListener("pointermove", handleMove);
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       isActive = false;
+      recheckRef.current = null;
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("scroll", handleScroll);
       gsap.killTweensOf(node);

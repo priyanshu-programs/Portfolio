@@ -126,6 +126,7 @@ export const caseStudyBySlugQuery = /* groq */ `{
     // model records when a project was actually published or last edited.
     _createdAt, _updatedAt,
     summary, liveUrl, cover,
+    coverSlides[]{ _type, _key, image, alt, url, poster, "videoFile": file.asset->url },
     challenge, approach,
     galleryHeading, gallerySubheading,
     gallery[]{ image, caption, alt },
@@ -133,7 +134,9 @@ export const caseStudyBySlugQuery = /* groq */ `{
   },
   "ordered": *[_type == "workProject" && defined(slug.current) && visible != false && comingSoon != true]
     | order(orderRank asc, order asc, id asc){
-      title, "slug": slug.current, category, services, year, thumbnail, cover, bgColor,
+      title, "slug": slug.current, category, services, year, thumbnail,
+      // A project may fill only Cover Slides; its first image stands in.
+      "cover": coalesce(cover, coverSlides[_type == "coverImageSlide"][0].image), bgColor,
       pageBg, accent, textColor, navColor
     },
   "imageAssets": ${IMAGE_ASSETS}

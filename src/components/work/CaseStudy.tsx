@@ -7,6 +7,7 @@ import PageWrapper from "@/components/transition/PageWrapper";
 import TopNav from "@/components/ui/TopNav";
 import CaseStudyGallery from "@/components/work/CaseStudyGallery";
 import NextProject from "@/components/work/NextProject";
+import CoverSlider from "@/components/work/CoverSlider";
 import { useSiteContent } from "@/components/ContentProvider";
 import { caseStudyTheme } from "@/lib/color";
 import { FLATTEN_CLASS } from "@/lib/caseStudyAdvance";
@@ -189,8 +190,14 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
             )}
           </header>
 
-          {/* Cover */}
-          {project.cover && (() => {
+          {/* Cover: the slider when Cover Slides is filled, else the single image. */}
+          {project.coverSlides?.length ? (
+            <CoverSlider
+              slides={project.coverSlides}
+              title={project.title}
+              liveUrl={project.liveUrl}
+            />
+          ) : project.cover && (() => {
             const CoverContent = (
               <div
                 ref={coverRef}

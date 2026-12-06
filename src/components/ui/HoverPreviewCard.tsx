@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
+import { ShaderBackground, type ShaderPreset } from "@/components/ui/ShaderBackground";
 
 export type HoverPreviewItem = {
   key: string;
   image?: string;
   bgColor?: string;
+  /** Animated frame drawn over `bgColor` while this item is active. */
+  shader?: ShaderPreset;
 };
 
 type HoverPreviewCardProps = {
@@ -113,6 +116,16 @@ export default function HoverPreviewCard({
   const primedRef = useRef(false);
 
   const isVisible = enabled && activeIndex !== null;
+  const activeShader =
+    activeIndex !== null ? items[activeIndex]?.shader : undefined;
+  // Distinct presets only: two rows sharing one preset share one canvas.
+  const shaderLayers = useMemo(() => {
+    const seen = new Map<ShaderPreset, string>();
+    for (const item of items) {
+      if (item.shader && !seen.has(item.shader)) seen.set(item.shader, item.key);
+    }
+    return Array.from(seen, ([preset, owner]) => ({ preset, owner }));
+  }, [items]);
   const activeBg =
     (activeIndex !== null ? items[activeIndex]?.bgColor : undefined) ??
     DEFAULT_BG;
@@ -242,6 +255,19 @@ export default function HoverPreviewCard({
           transform: `scale(${isVisible ? 1 : 0.85})`,
         }}
       >
+        {/* One canvas per shader preset, kept mounted and cross-faded with
+            the card colour, so moving between rows never re-creates a WebGL
+            context mid-hover. */}
+        {shaderLayers.map(({ preset, owner }) => (
+          <div
+            key={owner}
+            className="absolute inset-0 transition-opacity duration-500 ease-out"
+            style={{ opacity: activeShader === preset ? 1 : 0 }}
+          >
+            <ShaderBackground preset={preset} />
+          </div>
+        ))}
+
         {/* Inset landscape window — the card colour frames it on all sides. */}
         <div
           className="absolute overflow-hidden rounded-[2px]"

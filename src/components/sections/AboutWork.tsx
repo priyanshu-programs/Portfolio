@@ -9,6 +9,8 @@ import { useSiteContent } from "@/components/ContentProvider";
 import HoverPreviewCard from "@/components/ui/HoverPreviewCard";
 import ComingSoonNote from "@/components/work/ComingSoonNote";
 import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+import { ShaderBackground } from "@/components/ui/ShaderBackground";
+import { cardShaderFor } from "@/lib/cardShaders";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -132,6 +134,7 @@ export default function AboutWork() {
         // an <img src=""> rather than falling through to the colour block.
         image: row.hoverImage || row.image || undefined,
         bgColor: row.hoverBg ?? row.bgColor,
+        shader: cardShaderFor(row.slug),
       })),
     [workRows]
   );
@@ -336,6 +339,12 @@ export default function AboutWork() {
                   className="relative aspect-[400/360] w-full overflow-hidden rounded-[2px] md:hidden"
                   style={{ backgroundColor: row.hoverBg ?? row.bgColor ?? "#f1f1f1" }}
                 >
+                  {cardShaderFor(row.slug) && (
+                    <ShaderBackground
+                      preset={cardShaderFor(row.slug)!}
+                      className="absolute inset-0"
+                    />
+                  )}
                   {/* The dim rides on this window rather than the box around
                       it: the note is a sibling below, and greying the parent
                       would drag the note down with it. */}

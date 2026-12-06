@@ -201,6 +201,24 @@ export interface WorkProject {
   noteMeridiem?: "am" | "pm";
 }
 
+/**
+ * One slide in the case-study cover box. Videos come either as an uploaded
+ * file (`src`) or as a link: `embed` for YouTube/Vimeo, `src` for a direct
+ * video file URL.
+ */
+export type CoverSlide =
+  | { kind: "image"; key: string; image: string; alt?: string }
+  | {
+      kind: "video";
+      key: string;
+      /** Plays in a <video> element: an uploaded file or a direct .mp4 link. */
+      src?: string;
+      /** Player URL for a YouTube or Vimeo link. */
+      embed?: string;
+      poster?: string;
+      alt?: string;
+    };
+
 export interface GalleryItem {
   image?: string;
   caption?: string;
@@ -263,6 +281,8 @@ export interface CaseStudyContent {
   summary?: string;
   liveUrl?: string;
   cover?: string;
+  /** Slides for the cover box; when non-empty they replace `cover` there. */
+  coverSlides?: CoverSlide[];
   challenge?: string[];
   approach?: string[];
   galleryHeading?: string;

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import Link from "@/components/transition/SmartLink";
 import HoverPreviewCard from "@/components/ui/HoverPreviewCard";
+import { ShaderBackground } from "@/components/ui/ShaderBackground";
+import { cardShaderFor } from "@/lib/cardShaders";
 import ComingSoonNote from "@/components/work/ComingSoonNote";
 import type { WorkProject, Tag } from "@/lib/sanity/types";
 
@@ -186,6 +188,7 @@ export default function WorkIndex({ projects, tags }: WorkIndexProps) {
         key: projectKey(project, index),
         image: project.hoverImage ?? project.thumbnail,
         bgColor: project.hoverBg ?? project.bgColor,
+        shader: cardShaderFor(project.slug),
       })),
     [visible]
   );
@@ -363,6 +366,14 @@ export default function WorkIndex({ projects, tags }: WorkIndexProps) {
                   className="relative aspect-[400/360] w-full overflow-hidden rounded-[2px]"
                   style={{ backgroundColor: project.hoverBg ?? project.bgColor ?? "#f1f1f1" }}
                 >
+                  {/* Per-project animated frame (src/lib/cardShaders.ts), drawn
+                      over the card colour, under the image window. */}
+                  {cardShaderFor(project.slug) && (
+                    <ShaderBackground
+                      preset={cardShaderFor(project.slug)!}
+                      className="absolute inset-0"
+                    />
+                  )}
                   {/* Inset window matches the cursor-following preview card's
                       exact geometry (400x360 card, 352x220 window) so the grid
                       boxes are the same shape, just scaled up.
