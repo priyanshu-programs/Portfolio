@@ -69,13 +69,28 @@ function SourceLink({ term, source }: { term: string; source: Source }) {
       >
         {term}
       </a>
+      {/* The outer span is a hover bridge: its transparent bottom padding fills
+          the gap between the term and the card, so the pointer can travel up
+          into the card without leaving the group. Hiding waits 250ms (delay-250,
+          cleared on hover) so a slightly off path doesn't drop the card. */}
       <span
         ref={cardRef}
         aria-hidden="true"
-        className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-3 block translate-y-1 overflow-hidden rounded-[6px] border opacity-0 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.35)] transition-[opacity,transform,visibility] duration-200 ease-out group-hover/term:visible group-hover/term:translate-y-0 group-hover/term:opacity-100 group-focus-within/term:visible group-focus-within/term:translate-y-0 group-focus-within/term:opacity-100"
+        className="invisible absolute bottom-full left-1/2 z-30 block pb-3 opacity-0 transition-[opacity,visibility] delay-250 duration-200 ease-out group-hover/term:visible group-hover/term:opacity-100 group-hover/term:delay-0 group-focus-within/term:visible group-focus-within/term:opacity-100 group-focus-within/term:delay-0"
         style={{
           width: CARD_W,
           marginLeft: `calc(${-CARD_W / 2}px + var(--shift, 0px))`,
+        }}
+      >
+      {/* The card is its own link to the same source; kept out of the tab
+          order since the term itself is the keyboard stop. */}
+      <a
+        href={source.href}
+        target="_blank"
+        rel="noreferrer"
+        tabIndex={-1}
+        className="block translate-y-1 overflow-hidden rounded-[6px] border shadow-[0_18px_40px_-18px_rgba(0,0,0,0.35)] transition-[transform,box-shadow] duration-200 ease-out group-hover/term:translate-y-0 group-focus-within/term:translate-y-0 hover:shadow-[0_22px_48px_-18px_rgba(0,0,0,0.45)]"
+        style={{
           backgroundColor: "#fff",
           borderColor: "rgba(0,0,0,0.08)",
           color: "#1d1d1f",
@@ -95,6 +110,7 @@ function SourceLink({ term, source }: { term: string; source: Source }) {
             <span className="font-medium">Read the paper ↗</span>
           </span>
         </span>
+      </a>
       </span>
     </span>
   );
