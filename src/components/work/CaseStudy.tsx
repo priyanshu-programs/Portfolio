@@ -13,8 +13,10 @@ import { caseStudyTheme } from "@/lib/color";
 import { FLATTEN_CLASS } from "@/lib/caseStudyAdvance";
 import ViewLiveCursor from "@/components/ui/ViewLiveCursor";
 import Link from "@/components/transition/SmartLink";
+import { withGlossary } from "@/components/work/GlossaryText";
 import MagneticLivePill from "@/components/ui/MagneticLivePill";
 import type { CaseStudyContent } from "@/lib/sanity/types";
+import { caseStudyExtrasFor } from "@/components/work/extras";
 
 const DEFAULT_NAME = "Priyanshu Roy";
 
@@ -88,6 +90,9 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
       root.style.removeProperty("background-color");
     };
   }, [theme.bg]);
+
+  // Per-project custom sections (src/components/work/extras). Empty for most.
+  const extras = caseStudyExtrasFor(project.slug);
 
   const hasOverview =
     Boolean(project.summary) ||
@@ -171,27 +176,17 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                 >
                   {project.services}
                 </span>
-                {/* Ties each case study back to the person (entity) page:
-                    answer engines ask "who designed vs who built". */}
-                <span
-                  className="mt-4 block font-medium text-[0.866rem] uppercase opacity-60"
-                  style={{ fontFamily: "var(--font-manrope-stack)" }}
-                >
-                  Designed &amp; built by:
-                </span>
-                <Link
-                  href="/about"
-                  className="mt-2 block font-medium text-[clamp(0.9375rem,1.4vw,calc(1.125rem*var(--fluid-scale)))] uppercase underline-offset-[0.2em] hover:underline"
-                  style={{ fontFamily: "var(--font-manrope-stack)" }}
-                >
-                  {name}
-                </Link>
               </div>
             )}
           </header>
 
-          {/* Cover: the slider when Cover Slides is filled, else the single image. */}
-          {project.coverSlides?.length ? (
+          {/* Cover: a custom one from extras, else the slider when Cover Slides is
+              filled, else the single image. */}
+          {extras.cover ? (
+            <div className="fade-in-up relative mt-[clamp(1.25rem,1.5vw,1.375rem)]">
+              {extras.cover}
+            </div>
+          ) : project.coverSlides?.length ? (
             <CoverSlider
               slides={project.coverSlides}
               title={project.title}
@@ -234,7 +229,7 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
 
           {/* Rule strip */}
           <div
-            className="fade-in-up mt-6 flex justify-between lg:grid lg:grid-cols-2 lg:gap-[clamp(2.5rem,5vw,5rem)] items-center border-t pt-[0.9rem] text-[0.9rem] uppercase tracking-normal"
+            className="fade-in-up mt-6 flex flex-wrap justify-between gap-y-2 lg:grid lg:grid-cols-2 lg:gap-[clamp(2.5rem,5vw,5rem)] items-center border-t pt-[0.9rem] text-[0.9rem] uppercase tracking-normal"
             style={{ borderColor: "var(--cs-ink)", color: "var(--cs-ink)" }}
           >
             <span className="text-left font-medium" style={{ fontFamily: "var(--font-manrope-stack)" }}>{project.title}</span>
@@ -244,15 +239,34 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                 document edit, so it would read as a fresh update every time a
                 typo was fixed in the Studio. `_updatedAt` still feeds this
                 page's JSON-LD `dateModified`, where that meaning is correct. */}
-            <span className="text-right lg:text-left font-medium" style={{ fontFamily: "var(--font-manrope-stack)" }}>
-              {project.year && (
-                <>
-                  <time dateTime={project.year}>{project.year}</time>{" "}
-                </>
-              )}
-              / Overview
-            </span>
+            {/* On lg the right column splits: year / Overview at its start, the
+                credit pushed to the far edge. Below lg the credit wraps onto its
+                own row (basis-full) so long titles never collide with it.
+                `display: contents` lets the two spans join the mobile flex row
+                directly while staying one grid cell on lg. */}
+            <div className="contents lg:flex lg:items-center lg:justify-between lg:gap-6">
+              <span className="text-right lg:text-left font-medium" style={{ fontFamily: "var(--font-manrope-stack)" }}>
+                {project.year && (
+                  <>
+                    <time dateTime={project.year}>{project.year}</time>{" "}
+                  </>
+                )}
+                / Overview
+              </span>
+              {/* Ties each case study back to the person (entity) page, so it
+                  stays visible text with a real link: answer engines ask "who
+                  designed vs who built", and hidden text would count for nothing.
+                  Kept out of the hero on the owner's call (2026-12-06). */}
+              <span className="basis-full lg:basis-auto text-left lg:text-right font-medium" style={{ fontFamily: "var(--font-manrope-stack)" }}>
+                <span className="opacity-60">Designed &amp; built by </span>
+                <Link href="/about" className="underline-offset-[0.2em] hover:underline">
+                  {name}
+                </Link>
+              </span>
+            </div>
           </div>
+
+          {extras.afterCover}
 
           {/* Overview */}
           {hasOverview && (
@@ -296,7 +310,7 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                             className="max-w-[62ch] text-[clamp(0.9375rem,1.1vw,calc(1.0625rem*var(--fluid-scale)))] leading-[1.7]"
                             style={{ color: "var(--cs-muted)" }}
                           >
-                            {paragraph}
+                            {withGlossary(paragraph)}
                           </p>
                         ))}
                       </div>
@@ -307,12 +321,16 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
             </section>
           )}
 
+          {extras.afterOverview}
+
           <CaseStudyGallery
             items={project.gallery ?? []}
             heading={project.galleryHeading}
             subheading={project.gallerySubheading}
             bg={project.galleryBg}
           />
+
+          {extras.afterGallery}
         </div>
 
         {/* Outside the gutter column: the reveal panel is pinned and has to

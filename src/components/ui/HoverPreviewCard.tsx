@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ShaderBackground, type ShaderPreset } from "@/components/ui/ShaderBackground";
+import { useBlurMap } from "@/components/ui/SiteImage";
 
 export type HoverPreviewItem = {
   key: string;
@@ -40,6 +41,28 @@ const DEFAULT_BG = "#f0f0f0";
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
+
+/** Widths offered to the browser for a Sanity hover image (see srcSetFor). */
+const SRCSET_WIDTHS = [480, 800, 1200];
+
+/**
+ * Sanity resizes on its CDN, so the window can ask for roughly its own size
+ * instead of always pulling the 1200px file: ~800px on a 2x screen is about
+ * half the bytes, which is most of the wait on a first hover. The URL's `w`
+ * stays the ceiling. Non-Sanity sources get no srcset.
+ */
+function srcSetFor(src: string): string | undefined {
+  if (!src.startsWith("https://cdn.sanity.io/")) return undefined;
+  const url = new URL(src);
+  const cap = Number(url.searchParams.get("w")) || Infinity;
+  return SRCSET_WIDTHS.filter((w) => w <= cap)
+    .map((w) => {
+      url.searchParams.set("w", String(w));
+      url.searchParams.set("fit", "max");
+      return `${url.href} ${w}w`;
+    })
+    .join(", ");
+}
 
 /**
  * The card sits to the right of the cursor rather than under it, so the row
@@ -114,6 +137,27 @@ export default function HoverPreviewCard({
    */
   const [primed, setPrimed] = useState(false);
   const primedRef = useRef(false);
+  const blurMap = useBlurMap();
+
+  // Also prime once the list scrolls near the viewport. Waiting for the first
+  // pointer move left too little time on a slow connection: the card opened on
+  // an empty frame. Still nothing is fetched on page load for a list below the
+  // fold, which is what `primed` exists for.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!enabled || !container || primedRef.current) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || primedRef.current) return;
+        primedRef.current = true;
+        setPrimed(true);
+        io.disconnect();
+      },
+      { rootMargin: "400px 0px" }
+    );
+    io.observe(container);
+    return () => io.disconnect();
+  }, [containerRef, enabled]);
 
   const isVisible = enabled && activeIndex !== null;
   const activeShader =
@@ -275,20 +319,39 @@ export default function HoverPreviewCard({
         >
           {items.map((item, index) =>
             item.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              // The wrapper is the slide target; inside it the blurred preview
+              // (a tiny inline data URL, so it is there at once) sits under the
+              // full image, which fades and sharpens in once it has loaded.
+              <div
                 key={item.key}
                 ref={(el) => {
                   imageRefs.current[index] = el;
                 }}
-                // The element mounts from the first render so the GSAP refs and
-                // the park/slide timelines keep their stable targets; only the
-                // request is deferred. See `primed` above.
-                src={primed ? item.image : undefined}
-                alt=""
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover will-change-transform"
-              />
+                className="absolute inset-0 h-full w-full overflow-hidden will-change-transform"
+                style={{ backgroundColor: item.bgColor ?? "#f1f1f1" }}
+              >
+                {blurMap[item.image] && (
+                  <div
+                    className="absolute inset-0 scale-110 bg-cover bg-center blur-lg"
+                    style={{ backgroundImage: `url("${blurMap[item.image]}")` }}
+                  />
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  // The element mounts from the first render so the GSAP refs
+                  // and the park/slide timelines keep their stable targets;
+                  // only the request is deferred. See `primed` above.
+                  src={primed ? item.image : undefined}
+                  srcSet={primed ? srcSetFor(item.image) : undefined}
+                  sizes={`${imgW}px`}
+                  alt=""
+                  decoding="async"
+                  onLoad={(e) => {
+                    e.currentTarget.dataset.loaded = "true";
+                  }}
+                  className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 blur-md transition-[opacity,filter,transform] duration-700 ease-out data-[loaded=true]:scale-100 data-[loaded=true]:opacity-100 data-[loaded=true]:blur-none"
+                />
+              </div>
             ) : (
               <div
                 key={item.key}

@@ -3,13 +3,10 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
-/** Diameter of the native arrow's footprint: the fill is born at this size so
- *  it reads as the cursor itself turning into the fill. */
-const CURSOR_SIZE = 10;
 /** How far the pill leans toward the pointer, as a share of its offset. */
-const PULL = 0.3;
+const PULL = 0.45; // 0.3 → 0.45 (+50%, owner 2026-12-06)
 /** Extra lean for the label + arrow, for a touch of parallax depth. */
-const CONTENT_PULL = 0.15;
+const CONTENT_PULL = 0.225; // 0.15 → 0.225, kept in proportion
 
 const Arrow = () => (
   <svg
@@ -29,12 +26,10 @@ const Arrow = () => (
 );
 
 /**
- * The case study's "View live" pill. On a fine pointer, a cursor-sized disc is
- * born where the pointer entered and floods the pill, the pill leans toward the
- * pointer, and on leave the disc shrinks back to cursor size at the exit point.
- * The native cursor stays visible throughout (the owner asked for it back).
- * Touch, reduced motion and keyboard focus get a plain CSS fill
- * (`.live-pill` in globals.css), keyed off the absence of `data-magnetic`.
+ * The case study's "View live" pill: solid --cs-ink with --cs-bg text at rest
+ * (the owner dropped the fill-on-hover disc on 2026-12-06). On a fine pointer
+ * the pill leans toward the pointer and the arrow swaps out and back in; on
+ * leave it springs home. Touch and reduced motion get the static pill.
  *
  * Inner nodes are found by `data-*` attribute, not per-node refs: the repo's
  * react-hooks lint rejects ref-callback factories.
@@ -56,34 +51,21 @@ export default function MagneticLivePill({
     );
     if (!mq.matches) return;
 
-    const fill = pill.querySelector<HTMLElement>("[data-fill]");
     const content = pill.querySelector<HTMLElement>("[data-content]");
     const arrowOut = pill.querySelector<HTMLElement>("[data-arrow-out]");
     const arrowIn = pill.querySelector<HTMLElement>("[data-arrow-in]");
-    if (!fill || !content || !arrowOut || !arrowIn) return;
+    if (!content || !arrowOut || !arrowIn) return;
 
     pill.dataset.magnetic = "";
 
-    // The disc covers the pill from any point inside it at scale 1, so its
-    // diameter is twice the pill's diagonal.
-    let diameter = 0;
-    const sizeFill = () => {
-      diameter = Math.ceil(Math.hypot(pill.offsetWidth, pill.offsetHeight) * 2);
-      gsap.set(fill, { width: diameter, height: diameter });
-    };
-    sizeFill();
-    gsap.set(fill, { xPercent: -50, yPercent: -50, scale: 0, opacity: 0 });
     gsap.set(arrowIn, { xPercent: -100, yPercent: 100 });
 
     const pillX = gsap.quickTo(pill, "x", { duration: 0.4, ease: "power3.out" });
     const pillY = gsap.quickTo(pill, "y", { duration: 0.4, ease: "power3.out" });
     const contentX = gsap.quickTo(content, "x", { duration: 0.4, ease: "power3.out" });
     const contentY = gsap.quickTo(content, "y", { duration: 0.4, ease: "power3.out" });
-    const fillX = gsap.quickTo(fill, "x", { duration: 0.5, ease: "power3.out" });
-    const fillY = gsap.quickTo(fill, "y", { duration: 0.5, ease: "power3.out" });
 
-    /** Pointer position in the pill's own (untransformed) box, plus its offset
-     *  from the pill's resting centre. The rect includes the magnetic
+    /** Pointer offset from the pill's resting centre. The rect includes the magnetic
      *  translate, so that is subtracted back out to avoid a feedback loop. */
     const locate = (e: PointerEvent) => {
       const rect = pill.getBoundingClientRect();
@@ -91,22 +73,13 @@ export default function MagneticLivePill({
       const ty = Number(gsap.getProperty(pill, "y")) || 0;
       const left = rect.left - tx;
       const top = rect.top - ty;
-      const lx = e.clientX - left;
-      const ly = e.clientY - top;
       return {
-        lx,
-        ly,
-        dx: lx - rect.width / 2,
-        dy: ly - rect.height / 2,
+        dx: e.clientX - left - rect.width / 2,
+        dy: e.clientY - top - rect.height / 2,
       };
     };
 
-    const onEnter = (e: PointerEvent) => {
-      const { lx, ly } = locate(e);
-      pill.dataset.active = "";
-      gsap.killTweensOf(fill, "scale,opacity");
-      gsap.set(fill, { x: lx, y: ly, scale: CURSOR_SIZE / diameter, opacity: 1 });
-      gsap.to(fill, { scale: 1, duration: 0.6, ease: "expo.out" });
+    const onEnter = () => {
       gsap.to(arrowOut, { xPercent: 100, yPercent: -100, duration: 0.35, ease: "power3.in" });
       gsap.fromTo(
         arrowIn,
@@ -116,28 +89,14 @@ export default function MagneticLivePill({
     };
 
     const onMove = (e: PointerEvent) => {
-      const { lx, ly, dx, dy } = locate(e);
+      const { dx, dy } = locate(e);
       pillX(dx * PULL);
       pillY(dy * PULL);
       contentX(dx * CONTENT_PULL);
       contentY(dy * CONTENT_PULL);
-      fillX(lx);
-      fillY(ly);
     };
 
-    const onLeave = (e: PointerEvent) => {
-      const { lx, ly } = locate(e);
-      delete pill.dataset.active;
-      gsap.killTweensOf(fill);
-      // Collapse back to cursor size at the exit point, then vanish.
-      gsap.to(fill, {
-        x: lx,
-        y: ly,
-        scale: CURSOR_SIZE / diameter,
-        duration: 0.45,
-        ease: "power3.inOut",
-      });
-      gsap.to(fill, { opacity: 0, duration: 0.15, delay: 0.35 });
+    const onLeave = () => {
       gsap.to([pill, content], { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1, 0.4)" });
       gsap.to(arrowIn, { xPercent: 100, yPercent: -100, duration: 0.3, ease: "power3.in" });
       gsap.fromTo(
@@ -147,21 +106,17 @@ export default function MagneticLivePill({
       );
     };
 
-    const ro = new ResizeObserver(sizeFill);
-    ro.observe(pill);
     pill.addEventListener("pointerenter", onEnter);
     pill.addEventListener("pointermove", onMove);
     pill.addEventListener("pointerleave", onLeave);
 
     return () => {
-      ro.disconnect();
       pill.removeEventListener("pointerenter", onEnter);
       pill.removeEventListener("pointermove", onMove);
       pill.removeEventListener("pointerleave", onLeave);
-      gsap.killTweensOf([pill, content, fill, arrowOut, arrowIn]);
+      gsap.killTweensOf([pill, content, arrowOut, arrowIn]);
       gsap.set([pill, content], { clearProps: "transform" });
       delete pill.dataset.magnetic;
-      delete pill.dataset.active;
     };
   }, []);
 
@@ -172,14 +127,12 @@ export default function MagneticLivePill({
       target="_blank"
       rel="noreferrer"
       className="live-pill relative mt-8 inline-flex isolate overflow-hidden rounded-full border px-5 py-2.5 text-[0.875rem]"
-      style={{ borderColor: "var(--cs-line)", color: "var(--cs-ink)" }}
+      style={{
+        borderColor: "var(--cs-ink)",
+        backgroundColor: "var(--cs-ink)",
+        color: "var(--cs-bg)",
+      }}
     >
-      <span
-        data-fill
-        aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 -z-10 rounded-full"
-        style={{ backgroundColor: "var(--cs-ink)", opacity: 0 }}
-      />
       <span data-content className="live-pill__content inline-flex items-center gap-2">
         {children}
         <span className="relative inline-block h-4 w-4 overflow-hidden">

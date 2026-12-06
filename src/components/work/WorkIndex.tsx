@@ -7,6 +7,7 @@ import Link from "@/components/transition/SmartLink";
 import HoverPreviewCard from "@/components/ui/HoverPreviewCard";
 import { ShaderBackground } from "@/components/ui/ShaderBackground";
 import { cardShaderFor } from "@/lib/cardShaders";
+import { cardCoverFor } from "@/components/work/extras/cards";
 import ComingSoonNote from "@/components/work/ComingSoonNote";
 import type { WorkProject, Tag } from "@/lib/sanity/types";
 
@@ -385,7 +386,19 @@ export default function WorkIndex({ projects, tags }: WorkIndexProps) {
                     className={`absolute inset-x-[6%] inset-y-[19.44%] overflow-hidden rounded-[2px] ${project.comingSoon ? "work-card-dim" : ""
                       }`}
                   >
-                    {(project.hoverImage ?? project.thumbnail) && (
+                    {/* A project with an animated cover (the same one its case
+                        study opens on) plays it here instead of the still. It
+                        runs only while the card is on screen. */}
+                    {cardCoverFor(project.slug) ? (
+                      <div
+                        className={`h-full w-full ${project.comingSoon
+                            ? ""
+                            : "transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                          }`}
+                      >
+                        {cardCoverFor(project.slug)}
+                      </div>
+                    ) : (project.hoverImage ?? project.thumbnail) && (
                       <Image
                         src={(project.hoverImage ?? project.thumbnail)!}
                         alt={project.title ?? ""}

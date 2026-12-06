@@ -1,0 +1,485 @@
+/*
+ * Quil's custom case-study sections. Colours come from the case-study theme
+ * (--cs-ink, --cs-muted, --cs-line, --cs-accent), so the page's Sanity colours
+ * drive these too. Typography stays Manrope, like the rest of the site.
+ */
+
+.section {
+  padding-top: clamp(5rem, 10vw, 10rem);
+}
+
+.label {
+  display: block;
+  font-size: 0.866rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cs-accent);
+}
+
+.heading {
+  margin-top: 1rem;
+  max-width: 24ch;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-size: clamp(1.75rem, 2.8vw, calc(2.6rem * var(--fluid-scale)));
+  line-height: 1.15;
+}
+
+.body {
+  max-width: 62ch;
+  font-size: clamp(0.9375rem, 1.1vw, calc(1.0625rem * var(--fluid-scale)));
+  line-height: 1.7;
+  color: var(--cs-muted);
+}
+
+/* ── Pipeline ──────────────────────────────────────────────────── */
+
+.pipelineGrid {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 5rem);
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+@media (min-width: 1024px) {
+  .pipelineGrid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
+.stages {
+  position: relative;
+  padding-left: 2.75rem;
+}
+
+.stageList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The rail and its scroll-driven fill. */
+.rail,
+.railFill {
+  position: absolute;
+  left: 0.6875rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 1px;
+}
+
+.rail {
+  background: var(--cs-line);
+}
+
+.railFill {
+  background: var(--cs-accent);
+  transform-origin: top;
+  transform: scaleY(0);
+}
+
+.stage {
+  position: relative;
+  padding-bottom: clamp(2.5rem, 7vh, 5rem);
+  transition: opacity 400ms ease;
+}
+
+.stage:last-child {
+  padding-bottom: 0;
+}
+
+.dot {
+  position: absolute;
+  left: -2.75rem;
+  top: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--cs-line);
+  background: var(--cs-bg);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  transition: border-color 400ms ease, background-color 400ms ease, color 400ms ease;
+}
+
+.stageTitle {
+  font-size: clamp(1.125rem, 1.5vw, calc(1.375rem * var(--fluid-scale)));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.stageBody {
+  margin-top: 0.5rem;
+}
+
+.gate {
+  display: inline-block;
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--cs-accent);
+  color: var(--cs-accent);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: 0.2em;
+}
+
+/* Desktop: only the reached stages are lit. Mobile shows every stage. */
+@media (min-width: 1024px) {
+  .stage {
+    opacity: 0.35;
+  }
+  .stage[data-reached] {
+    opacity: 1;
+  }
+  .stage[data-reached] .dot {
+    border-color: var(--cs-accent);
+    background: var(--cs-accent);
+    color: var(--cs-bg);
+  }
+}
+
+/* The sticky screen beside the stages. */
+.stageScreen {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .stageScreen {
+    display: block;
+    position: sticky;
+    top: 18vh;
+    align-self: start;
+  }
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 400 / 360;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #121110;
+}
+
+.window {
+  position: absolute;
+  inset: 19.44% 6%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(14, 13, 12, 0.92);
+  border: 1px solid rgba(243, 238, 228, 0.12);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  color: #f3eee4;
+}
+
+.windowBar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid rgba(243, 238, 228, 0.1);
+  font-size: 0.75rem;
+  color: rgba(243, 238, 228, 0.6);
+}
+
+.windowBar i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(243, 238, 228, 0.18);
+}
+
+.windowBar span {
+  margin-left: 0.4rem;
+}
+
+.pane {
+  position: absolute;
+  inset: 2.2rem 0 0 0;
+  padding: 0.9rem 1rem;
+  font-size: clamp(0.75rem, 0.85vw, 0.875rem);
+  line-height: 1.6;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 450ms ease, transform 450ms ease;
+}
+
+.pane[data-active] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Mobile: the same mock sits under each stage instead. */
+.inlineFrame {
+  margin-top: 1.25rem;
+}
+
+/* On phones the screen sizes to its content instead of a fixed ratio, so
+   nothing inside gets clipped at narrow widths. */
+.inlineFrame {
+  aspect-ratio: auto;
+  padding: 1.25rem;
+}
+
+.inlineFrame .window {
+  position: relative;
+  inset: auto;
+}
+
+.inlineFrame .pane {
+  position: relative;
+  inset: auto;
+  opacity: 1;
+  transform: none;
+}
+
+@media (min-width: 1024px) {
+  .inlineFrame {
+    display: none;
+  }
+}
+
+.muted {
+  color: rgba(243, 238, 228, 0.55);
+}
+
+.gold {
+  color: #d2ae78;
+}
+
+.chip {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(210, 174, 120, 0.16);
+  color: #d2ae78;
+  font-size: 0.75rem;
+}
+
+.ask {
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  background: rgba(197, 138, 167, 0.22);
+  color: #e3b6cb;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgba(243, 238, 228, 0.08);
+}
+
+.bar {
+  height: 0.45rem;
+  margin: 0.55rem 0;
+  border-radius: 999px;
+  background: rgba(243, 238, 228, 0.14);
+}
+
+.page {
+  margin: 0 auto;
+  width: 62%;
+  aspect-ratio: 1 / 1.25;
+  padding: 0.8rem;
+  border-radius: 3px;
+  background: #f3eee4;
+  color: #121110;
+  font-size: 0.6875rem;
+}
+
+.pageHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #d2ae78;
+  font-weight: 600;
+}
+
+.pageBar {
+  height: 0.3rem;
+  margin: 0.45rem 0;
+  border-radius: 999px;
+  background: rgba(18, 17, 16, 0.14);
+}
+
+/* ── Decisions ─────────────────────────────────────────────────── */
+
+.decisions {
+  display: grid;
+  gap: clamp(2rem, 3vw, 3rem);
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+@media (min-width: 1024px) {
+  .decisions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.decision {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--cs-ink);
+}
+
+.decisionNo {
+  font-size: 0.866rem;
+  font-weight: 500;
+  color: var(--cs-accent);
+}
+
+.decisionTitle {
+  margin-top: 0.75rem;
+  font-size: clamp(1.25rem, 1.8vw, calc(1.625rem * var(--fluid-scale)));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.decisionRows {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.decisionRows dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.decisionRows dd {
+  margin: 0.3rem 0 0;
+}
+
+/* ── Under the hood ────────────────────────────────────────────── */
+
+.hoodGrid {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 5rem);
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+@media (min-width: 1024px) {
+  .hoodGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--cs-line);
+  border-radius: 4px;
+  font-size: clamp(0.875rem, 1vw, 1rem);
+  line-height: 2;
+}
+
+.tree li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.tree li span:last-child {
+  color: var(--cs-muted);
+  text-align: right;
+}
+
+.homes {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.homes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--cs-line);
+}
+
+.homes li span:last-child {
+  color: var(--cs-accent);
+  font-weight: 500;
+}
+
+/* ── Now / next ────────────────────────────────────────────────── */
+
+.checklist {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--cs-line);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--cs-accent);
+  font-size: 0.7rem;
+}
+
+.tick[data-done] {
+  background: var(--cs-accent);
+  color: var(--cs-bg);
+}
+
+.planned {
+  color: var(--cs-muted);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.85rem 1.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--cs-ink);
+  font-weight: 500;
+  transition: background-color 300ms ease, color 300ms ease;
+}
+
+.cta:hover {
+  background: var(--cs-ink);
+  color: var(--cs-bg);
+}
+
+.ctaPrimary {
+  background: var(--cs-accent);
+  border-color: var(--cs-accent);
+  color: var(--cs-bg);
+}
+
+.ctaPrimary:hover {
+  background: var(--cs-ink);
+  border-color: var(--cs-ink);
+}

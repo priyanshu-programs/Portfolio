@@ -29,6 +29,11 @@ export function ImageBlurProvider({
   return <BlurContext.Provider value={value}>{children}</BlurContext.Provider>;
 }
 
+/** Image URL → blur preview, for places that render a plain <img>. */
+export function useBlurMap(): Record<string, string> {
+  return useContext(BlurContext);
+}
+
 /* ── Sanity loader ────────────────────────────────────────────────────────────
    Sanity's CDN already resizes and re-encodes (auto=format → AVIF/WebP), so
    routing its images through Next's optimizer did the work twice: Next
