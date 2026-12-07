@@ -115,6 +115,9 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
             "--cs-muted": theme.muted,
             "--cs-nav-ink": theme.navInk,
             "--cs-gutter": GUTTER,
+            // Desktop split of the rule strip and the overview (and of a custom
+            // chapter rail, which reads it too), so their right columns line up.
+            "--cs-cols": extras.columns ?? "minmax(0, 1fr) minmax(0, 1fr)",
             backgroundColor: "var(--cs-bg)",
             color: "var(--cs-ink)",
             // Only when the page ends on content. NextProject's own sneak-peek
@@ -229,7 +232,7 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
 
           {/* Rule strip */}
           <div
-            className="fade-in-up mt-6 flex flex-wrap justify-between gap-y-2 lg:grid lg:grid-cols-2 lg:gap-[clamp(2.5rem,5vw,5rem)] items-center border-t pt-[0.9rem] text-[0.9rem] uppercase tracking-normal"
+            className="fade-in-up mt-6 flex flex-wrap justify-between gap-y-2 lg:grid lg:[grid-template-columns:var(--cs-cols)] lg:gap-[clamp(2.5rem,5vw,5rem)] items-center border-t pt-[0.9rem] text-[0.9rem] uppercase tracking-normal"
             style={{ borderColor: "var(--cs-ink)", color: "var(--cs-ink)" }}
           >
             <span className="text-left font-medium" style={{ fontFamily: "var(--font-manrope-stack)" }}>{project.title}</span>
@@ -270,14 +273,15 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
 
           {/* Overview */}
           {hasOverview && (
-            <section className="grid gap-[clamp(2.5rem,5vw,5rem)] pt-[clamp(3.5rem,7vw,7rem)] lg:grid-cols-2">
-              <div className="fade-in-up">
+            <section className="grid gap-[clamp(2.5rem,5vw,5rem)] pt-[clamp(3.5rem,7vw,7rem)] lg:[grid-template-columns:var(--cs-cols)]">
+              <div>
                 {project.summary && (
                   <h2
-                    className="max-w-[22ch] font-medium tracking-[-0.03em]"
+                    className="font-medium tracking-[-0.03em]"
                     style={{
-                      fontSize: "clamp(1.75rem, 2.8vw, calc(2.6rem * var(--fluid-scale)))",
-                      lineHeight: 1.15,
+                      fontSize: extras.summary?.fontSize ?? "clamp(1.75rem, 2.8vw, calc(2.6rem * var(--fluid-scale)))",
+                      maxWidth: extras.summary?.maxWidth ?? "22ch",
+                      lineHeight: extras.summary?.lineHeight ?? 1.15,
                     }}
                   >
                     {project.summary}
@@ -289,7 +293,7 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                 )}
               </div>
 
-              <div className="fade-in-up space-y-[clamp(2rem,3vw,3rem)]">
+              <div className="space-y-[clamp(2rem,3vw,3rem)]">
                 {(
                   [
                     // Question form: answer engines match headings to the
@@ -307,7 +311,7 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
                         {paragraphs.map((paragraph, i) => (
                           <p
                             key={i}
-                            className="max-w-[62ch] text-[clamp(0.9375rem,1.1vw,calc(1.0625rem*var(--fluid-scale)))] leading-[1.7]"
+                            className="text-[clamp(0.9375rem,1.1vw,calc(1.0625rem*var(--fluid-scale)))] leading-[1.7]"
                             style={{ color: "var(--cs-muted)" }}
                           >
                             {withGlossary(paragraph)}

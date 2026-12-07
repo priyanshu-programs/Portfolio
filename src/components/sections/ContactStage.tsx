@@ -30,7 +30,7 @@ const DEFAULT_PROFILE_IMAGE =
 const DEFAULT_SOCIALS = [
   { label: "LinkedIn", href: "https://linkedin.com" },
   { label: "GitHub", href: "https://github.com" },
-  { label: "Twitter", href: "https://twitter.com" },
+  { label: "X", href: "https://x.com/Proy_HQ" },
 ];
 
 /** Fallback copy, used whenever the Sanity `contact` singleton has no value set. */

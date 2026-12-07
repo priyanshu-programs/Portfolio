@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
+import Link from "@/components/transition/SmartLink";
 
 /** How far the pill leans toward the pointer, as a share of its offset. */
 const PULL = 0.45; // 0.3 → 0.45 (+50%, owner 2026-12-06)
@@ -37,11 +38,18 @@ const Arrow = () => (
 export default function MagneticLivePill({
   href,
   children,
+  internal = false,
+  className = "mt-8",
 }: {
   href: string;
   children: React.ReactNode;
+  /** An on-site link: same tab, through the site's page transition. */
+  internal?: boolean;
+  /** Spacing around the pill; defaults to the case-study hero's. */
+  className?: string;
 }) {
   const pillRef = useRef<HTMLAnchorElement>(null);
+  const Anchor = internal ? Link : "a";
 
   useEffect(() => {
     const pill = pillRef.current;
@@ -121,12 +129,11 @@ export default function MagneticLivePill({
   }, []);
 
   return (
-    <a
+    <Anchor
       ref={pillRef}
       href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="live-pill relative mt-8 inline-flex isolate overflow-hidden rounded-full border px-5 py-2.5 text-[0.875rem]"
+      {...(internal ? {} : { target: "_blank", rel: "noreferrer" })}
+      className={`live-pill relative ${className} inline-flex isolate overflow-hidden rounded-full border px-5 py-2.5 text-[0.875rem]`}
       style={{
         borderColor: "var(--cs-ink)",
         backgroundColor: "var(--cs-ink)",
@@ -144,6 +151,6 @@ export default function MagneticLivePill({
           </span>
         </span>
       </span>
-    </a>
+    </Anchor>
   );
 }

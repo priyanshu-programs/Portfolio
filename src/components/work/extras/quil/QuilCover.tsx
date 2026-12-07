@@ -244,7 +244,7 @@ export default function QuilCover() {
       ref={frameRef}
       className={`${s.frame} ${sans.variable} ${mono.variable}`}
       role="img"
-      aria-label="Quil's landing page above an IDE where Claude Code runs Quil: a call is filed, a brief is written and a proposal is drafted"
+      aria-label="Quil landing page above Claude Code running Quil"
     >
       <div className={s.stage} aria-hidden="true">
         {/* Landing hero */}

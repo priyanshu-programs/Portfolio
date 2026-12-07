@@ -1,0 +1,90 @@
+/* One pinned chapter list on the left, chapters on the right. Colours come
+   from the case-study theme variables. */
+
+.rail {
+  display: grid;
+  margin-top: clamp(5rem, 10vw, 10rem);
+}
+
+/* Same columns (--cs-cols, set per project in CaseStudy.tsx) and gap as the
+   overview grid, so both right columns start at the same x. */
+@media (min-width: 1024px) {
+  .rail {
+    grid-template-columns: var(--cs-cols, minmax(0, 1fr) minmax(0, 1fr));
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+.side {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  /* Not stretched: ChapterRail.tsx sets its height so the column ends where
+     the last chapter starts, which is where the sticky list lets go. */
+  .side {
+    display: block;
+    align-self: start;
+  }
+  .nav {
+    position: sticky;
+    top: clamp(4rem, 30vh, 16rem);
+    padding-top: 1.25rem;
+  }
+}
+
+.nav ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  font-size: clamp(1rem, 1.15vw, 1.125rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--cs-muted);
+  transition: color 300ms ease;
+}
+
+/* The marker: closed (zero width) on every chapter but the current one. When
+   the chapter changes, the old line closes and the new one draws in from the
+   left, pushing its label right as it grows. */
+.line {
+  flex: none;
+  width: 0;
+  height: 1.5px;
+  margin-right: 0;
+  background: var(--cs-ink);
+  transition:
+    width 550ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-right 550ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.navLink:hover {
+  color: var(--cs-ink);
+}
+
+.navLink[aria-current] {
+  color: var(--cs-ink);
+}
+
+.navLink[aria-current] .line {
+  width: 2.25rem;
+  margin-right: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navLink,
+  .line {
+    transition: none;
+  }
+}
+
+.main {
+  min-width: 0;
+}

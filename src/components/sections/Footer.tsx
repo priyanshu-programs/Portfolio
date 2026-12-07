@@ -12,7 +12,7 @@ const NAV_LINKS = [
 
 const SOCIALS = [
   { label: "Instagram", href: "#" },
-  { label: "Twitter", href: "#" },
+  { label: "X", href: "https://x.com/Proy_HQ" },
   { label: "Linkedin", href: "#" },
 ];
 

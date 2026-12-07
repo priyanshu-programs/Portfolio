@@ -9,241 +9,78 @@
  * are the README's own placeholder ("Acme Corp"), never a real client.
  */
 
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Link from "@/components/transition/SmartLink";
-import { ShaderBackground } from "@/components/ui/ShaderBackground";
-import { cardShaderFor } from "@/lib/cardShaders";
+import { useState } from "react";
+import MagneticLivePill from "@/components/ui/MagneticLivePill";
+import ChapterRail, { type ChapterLink } from "../../ChapterRail";
+import PipelineFigure, { type PipelineStage } from "./pipeline/PipelineFigure";
+import FolderFilm from "./film/FolderFilm";
 import s from "./QuilCaseStudy.module.css";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const GITHUB_URL = "https://github.com/priyanshu-programs/Quil";
 
-/** Fades `[data-reveal]` children up as they scroll in. From-tweens only, so
- *  the markup is already in its final state if script never runs. */
-function useReveal(ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const root = ref.current;
-    if (!root) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+/** The pinned chapter list beside the sections below. Each id is a section's. */
+const QUIL_CHAPTERS: readonly ChapterLink[] = [
+  { id: "quil-pipeline", label: "The pipeline" },
+  { id: "quil-decisions", label: "Key decisions" },
+  { id: "quil-hood", label: "Inside Quil" },
+  { id: "quil-get", label: "Get Quil" },
+];
 
-    const ctx = gsap.context(() => {
-      ScrollTrigger.batch(root.querySelectorAll("[data-reveal]"), {
-        start: "top 88%",
-        once: true,
-        onEnter: (els) =>
-          gsap.from(els, {
-            y: 28,
-            opacity: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            stagger: 0.08,
-          }),
-      });
-    }, root);
-    return () => ctx.revert();
-  }, [ref]);
+/** Wraps the four sections: chapter list on the left, all text on the right. */
+export function QuilChapters({ children }: { children: React.ReactNode }) {
+  return <ChapterRail chapters={QUIL_CHAPTERS}>{children}</ChapterRail>;
 }
 
-function SectionHead({ label, heading }: { label: string; heading: string }) {
+function SectionHead({ heading, id }: { heading: string; id?: string }) {
   return (
-    <div data-reveal>
-      <span className={s.label}>{label}</span>
-      <h2 className={s.heading}>{heading}</h2>
-    </div>
+    <h2 id={id} className={s.heading}>
+      {heading}
+    </h2>
   );
 }
 
 /* ── 2. The pipeline ───────────────────────────────────────────── */
 
-type Stage = { title: string; body: string; gate?: boolean; file: string };
-
-const STAGES: Stage[] = [
+// Follows Quil's README "How It Works". Gates are the steps you sign off.
+const STAGES: PipelineStage[] = [
+  {
+    title: "Plug in your template",
+    body: "Your own proposal, contract or invoice goes in once. Quil keeps it as the design every document is printed from.",
+  },
   {
     title: "Paste the call",
-    body: "Drop in the transcript. Quil works out which client it belongs to, and nothing is filed until you confirm.",
-    file: "_inbox / call-transcript.md",
+    body: "Drop in the transcript. Quil pulls out the details that matter: who, what, when and the budget.",
   },
   {
-    title: "Check the brief",
-    body: "It writes a short brief of what the client wants this time. You correct it or say yes.",
-    file: "acme-corp / brief.md",
+    title: "Confirm the client",
+    body: "Quil finds the closest match and asks. Once you confirm, the client's folder and a dated job open with the transcript filed inside.",
+    gate: true,
   },
   {
-    title: "Answer, then read",
-    body: "For each document it reads your own template, asks only what your files can't answer, then drafts the whole text.",
-    file: "proposal / draft-v1.md",
+    title: "Draft from your template",
+    body: "It reads your template's own wording and the call, asks only what your files can't answer, then shows you the whole text.",
   },
   {
     title: "Approve the text",
-    body: "Saying approve locks the wording. There's still no PDF at this point.",
+    body: "Saying approve locks the wording as approved.md. There's still no PDF at this point.",
     gate: true,
-    file: "proposal / approved.md",
   },
   {
     title: "Ask for the PDF",
-    body: "Printing is its own request. It refuses without an approved draft, or if a single blank is left.",
+    body: "Printing is its own request, in your design with the client's details in place. The contract and invoices go round the same loop.",
     gate: true,
-    file: "Proposal — Acme Corp.pdf",
   },
 ];
 
-/** The mock screen for one stage. Plain markup, no images, so it stays sharp. */
-function StagePane({ index }: { index: number }) {
-  switch (index) {
-    case 0:
-      return (
-        <>
-          <p><span className={s.muted}>Rahul:</span> We&apos;d want the new site live before March.</p>
-          <p><span className={s.muted}>You:</span> Doable. Half up front, half at launch.</p>
-          <p><span className={s.muted}>Rahul:</span> Works for us. Send it over.</p>
-          <span className={s.chip}>Looks like: Acme Corp · confirm?</span>
-        </>
-      );
-    case 1:
-      return (
-        <>
-          <div className={s.row}><span className={s.muted}>Client</span><span>Acme Corp</span></div>
-          <div className={s.row}><span className={s.muted}>Job</span><span>Website build</span></div>
-          <div className={s.row}><span className={s.muted}>Deadline</span><span>Before March</span></div>
-          <div className={s.row}><span className={s.muted}>Billing</span><span>50 / 50</span></div>
-          <div className={s.row}><span className={s.muted}>Start date</span><span className={s.ask}>[ASK]</span></div>
-        </>
-      );
-    case 2:
-      return (
-        <>
-          <p className={s.gold}>Proposal for Acme Corp</p>
-          <div className={s.bar} style={{ width: "92%" }} />
-          <div className={s.bar} style={{ width: "78%" }} />
-          <p>Work starts on <span className={s.ask}>[ASK: start date?]</span></p>
-          <div className={s.bar} style={{ width: "86%" }} />
-          <div className={s.bar} style={{ width: "60%" }} />
-        </>
-      );
-    case 3:
-      return (
-        <>
-          <p className={s.gold}>✓ Text approved and locked</p>
-          <div className={s.bar} style={{ width: "88%" }} />
-          <div className={s.bar} style={{ width: "72%" }} />
-          <div className={s.bar} style={{ width: "80%" }} />
-          <p className={s.muted}>No PDF yet. Ask for one when you&apos;re ready.</p>
-        </>
-      );
-    default:
-      return (
-        <div className={s.page}>
-          <div className={s.pageHead}><span>Your Studio</span><span>Proposal</span></div>
-          <p style={{ marginTop: "0.5rem", fontWeight: 600 }}>Acme Corp — Website build</p>
-          <div className={s.pageBar} style={{ width: "90%" }} />
-          <div className={s.pageBar} style={{ width: "76%" }} />
-          <div className={s.pageBar} style={{ width: "84%" }} />
-          <div className={s.pageBar} style={{ width: "58%" }} />
-          <p style={{ marginTop: "0.6rem", textAlign: "right", fontWeight: 600 }}>Total · in your currency</p>
-        </div>
-      );
-  }
-}
-
-function StageWindow({ index, active }: { index: number; active?: boolean }) {
-  return (
-    <div className={s.pane} data-pane={index} data-active={active ? "" : undefined}>
-      <StagePane index={index} />
-    </div>
-  );
-}
-
 export function QuilPipeline() {
-  const ref = useRef<HTMLElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const preset = cardShaderFor("quil");
-  useReveal(ref);
-
-  useEffect(() => {
-    const list = listRef.current;
-    const root = ref.current;
-    if (!list || !root) return;
-
-    const stages = Array.from(list.querySelectorAll<HTMLElement>("[data-stage]"));
-    const panes = Array.from(root.querySelectorAll<HTMLElement>("[data-screen] [data-pane]"));
-    const fill = list.querySelector<HTMLElement>("[data-rail-fill]");
-    const fileLabel = root.querySelector<HTMLElement>("[data-screen-file]");
-    let current = -1;
-
-    const show = (progress: number) => {
-      if (fill) fill.style.transform = `scaleY(${progress})`;
-      const index = Math.min(STAGES.length - 1, Math.floor(progress * STAGES.length));
-      if (index === current) return;
-      current = index;
-      stages.forEach((el, i) => el.toggleAttribute("data-reached", i <= index));
-      panes.forEach((el, i) => el.toggleAttribute("data-active", i === index));
-      if (fileLabel) fileLabel.textContent = STAGES[index].file;
-    };
-
-    show(0);
-    const trigger = ScrollTrigger.create({
-      trigger: list,
-      start: "top 55%",
-      end: "bottom 55%",
-      onUpdate: (self) => show(self.progress),
-      onRefresh: (self) => show(self.progress),
-    });
-    return () => trigger.kill();
-  }, []);
 
   return (
-    <section ref={ref} className={s.section} aria-labelledby="quil-pipeline">
-      <div data-reveal>
-        <span className={s.label}>The pipeline</span>
-        <h2 id="quil-pipeline" className={s.heading}>
-          From the call to a PDF, with two sign-offs on the way.
-        </h2>
-      </div>
-
-      <div className={s.pipelineGrid}>
-        <div ref={listRef} className={s.stages}>
-          <span className={s.rail} aria-hidden="true" />
-          <span className={s.railFill} data-rail-fill aria-hidden="true" />
-          <ol className={s.stageList}>
-          {STAGES.map((stage, i) => (
-            <li key={stage.title} className={s.stage} data-stage>
-              <span className={s.dot} aria-hidden="true">{i + 1}</span>
-              <h3 className={s.stageTitle}>
-                {stage.title}
-                {stage.gate && <span className={s.gate}>You sign off</span>}
-              </h3>
-              <p className={`${s.body} ${s.stageBody}`}>{stage.body}</p>
-
-              {/* Mobile: each stage carries its own screen. */}
-              <div className={`${s.frame} ${s.inlineFrame}`} aria-hidden="true">
-                <div className={s.window}>
-                  <div className={s.windowBar}><i /><i /><i /><span>{stage.file}</span></div>
-                  <div className={s.pane}><StagePane index={i} /></div>
-                </div>
-              </div>
-            </li>
-          ))}
-          </ol>
-        </div>
-
-        {/* Desktop: one sticky screen that follows the rail. */}
-        <div className={s.stageScreen} aria-hidden="true">
-          <div className={s.frame} data-screen>
-            {preset && <ShaderBackground preset={preset} className="absolute inset-0" />}
-            <div className={s.window}>
-              <div className={s.windowBar}>
-                <i /><i /><i /><span data-screen-file>{STAGES[0].file}</span>
-              </div>
-              {STAGES.map((stage, i) => (
-                <StageWindow key={stage.title} index={i} active={i === 0} />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+    <section id="quil-pipeline" className={s.section} aria-labelledby="quil-pipeline-title">
+      <SectionHead
+        id="quil-pipeline-title"
+        heading="From the call to a PDF, with you signing off on the way."
+      />
+      <PipelineFigure stages={STAGES} />
     </section>
   );
 }
@@ -272,149 +109,136 @@ const DECISIONS = [
 ];
 
 export function QuilDecisions() {
-  const ref = useRef<HTMLElement>(null);
-  useReveal(ref);
   return (
-    <section ref={ref} className={s.section}>
-      <SectionHead label="Three decisions" heading="What I chose, and what I turned down." />
-      <div className={s.decisions}>
+    <section id="quil-decisions" className={s.section}>
+      <SectionHead heading="What I chose, and what I turned down." />
+      {/* A tinted box per decision: its name on the left, its points on the right. */}
+      <ul className={s.boxes}>
         {DECISIONS.map((d, i) => (
-          <article key={d.title} className={s.decision} data-reveal>
-            <span className={s.decisionNo}>0{i + 1}</span>
-            <h3 className={s.decisionTitle}>{d.title}</h3>
-            <dl className={s.decisionRows}>
-              <div><dt>Chose</dt><dd className={s.body}>{d.chose}</dd></div>
-              <div><dt>Turned down</dt><dd className={s.body}>{d.rejected}</dd></div>
-              <div><dt>Trade-off</dt><dd className={s.body}>{d.tradeoff}</dd></div>
-            </dl>
-          </article>
+          <li key={d.title} className={s.box} data-tone={i}>
+            <h3 className={s.boxTitle}>{d.title}</h3>
+            <ul className={s.points}>
+              <li><b>Chose:</b> {d.chose}</li>
+              <li><b>Turned down:</b> {d.rejected}</li>
+              <li><b>Trade-off:</b> {d.tradeoff}</li>
+            </ul>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
 
-/* ── 4. Under the hood ─────────────────────────────────────────── */
-
-const TREE = [
-  ["_inbox/", "pasted calls, waiting to be filed"],
-  ["clients/", "one folder per client"],
-  ["_shared/", "your prices, voice and past work"],
-  ["_templates/", "HTML copies of your PDFs"],
-  ["_tools/", "the scripts that refuse mistakes"],
-  ["STATUS.md", "every client and job at a glance"],
-] as const;
-
-const HOMES = [
-  ["Who the client is", "client.md"],
-  ["What was agreed", "deal.md"],
-  ["What you charge", "business.md"],
-  ["Every invoice number", "invoice-ledger.md"],
-] as const;
+/* ── 4. Inside Quil ────────────────────────────────────────────── */
 
 export function QuilUnderTheHood() {
-  const ref = useRef<HTMLElement>(null);
-  useReveal(ref);
   return (
-    <section ref={ref} className={s.section}>
-      <SectionHead label="Under the hood" heading="Your exact design, filled in and printed." />
-      <div className={s.hoodGrid}>
-        <div>
-          <p className={s.body} data-reveal>
-            The hard part was matching each person&apos;s own design, not handing them a generic
-            template. Quil rebuilds each of your PDFs once as an HTML copy, with your fonts, logo
-            and layout. Every document after that is filled into it and printed by a headless
-            browser, so a quick invoice looks as finished as a big proposal.
-          </p>
-          <ul className={s.tree} style={{ marginTop: "2rem" }}>
-            {TREE.map(([name, note]) => (
-              <li key={name} data-reveal>
-                <span>{name}</span>
-                <span>{note}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <p className={s.body} data-reveal>
-            Every fact has one home. A wrong price or a misspelled name is fixed where it lives,
-            never patched inside a document, so it can&apos;t drift between the proposal and the
-            invoice.
-          </p>
-          <ul className={s.homes}>
-            {HOMES.map(([fact, file]) => (
-              <li key={file} data-reveal>
-                <span>{fact}</span>
-                <span>{file}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+    <section id="quil-hood" className={s.section}>
+      <SectionHead heading="A folder for every client, a dated folder for every call." />
+      <p className={s.body} style={{ marginTop: "1.5rem" }}>
+        Quil keeps your client records like a CRM, only in plain folders you can open.
+      </p>
+      <FolderFilm />
     </section>
   );
 }
 
-/* ── 5. Where it is now ────────────────────────────────────────── */
+/* ── 5. Get Quil ────────────────────────────────────────────────── */
 
-const DONE = [
-  "Transcript intake and client matching",
-  "Briefs, questions and drafts in your voice",
-  "Approval gate before any PDF",
-  "PDFs in your own design",
-  "A status board across every client",
+// Condensed from the README's "Run it locally". Quil is a free resource, so
+// the section ends on the download; the pitch after it is a quiet P.S.
+const SETUP_URL = `${GITHUB_URL}#run-it-locally`;
+const CLONE = "git clone https://github.com/priyanshu-programs/Quil.git";
+
+const GET_STEPS = [
+  {
+    title: "Clone it",
+    body: "Download the folder from GitHub. It has no account, no server and no database.",
+    cmd: true,
+  },
+  {
+    title: "Add your design",
+    body: "Copy the example files, then plug in a proposal, contract or invoice you already send. It becomes your template.",
+  },
+  {
+    title: "Open it in your agent",
+    body: "Claude Code, Codex, Gemini CLI or OpenCode. Ask “how does this work?”, or paste a call transcript.",
+  },
 ];
 
-const PLANNED = [
-  "Add-on and retainer contracts",
-  "Monthly retainer report",
-  "A setup script that checks your templates",
-];
+function GitHubMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+      <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.88.31-1.6.83-2.16-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.16 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z" />
+    </svg>
+  );
+}
 
-export function QuilNowNext() {
-  const ref = useRef<HTMLElement>(null);
-  useReveal(ref);
+/** The clone command with a copy button, after the Quil site's own. */
+function CloneCommand() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(CLONE);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard blocked: the command stays selectable */
+    }
+  };
+  return (
+    <p className={s.cmd}>
+      <span className={s.cmdPrompt} aria-hidden="true">$</span>
+      <code>{CLONE}</code>
+      <button type="button" className={s.cmdCopy} onClick={copy} aria-label={copied ? "Copied" : "Copy command"}>
+        {copied ? (
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m3.5 8.5 3 3 6-7" /></svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" /></svg>
+        )}
+      </button>
+    </p>
+  );
+}
+
+export function QuilGetStarted() {
   return (
     <section
-      ref={ref}
+      id="quil-get"
       className={s.section}
       style={{ paddingBottom: "clamp(5rem, 10vw, 10rem)" }}
     >
-      <SectionHead label="Where it is now" heading="In use on my own client work. Still growing." />
-      <div className={s.hoodGrid}>
-        <div>
-          <p className={s.body} data-reveal>
-            I run my own client work through Quil. Each new call becomes a filed job with a brief
-            and drafted documents, and the PDFs come out in my own design.
-          </p>
-          <p className={s.body} data-reveal style={{ marginTop: "1.25rem" }}>
-            Setup is the weak spot. Each template needs its HTML copy built once, and that&apos;s
-            real work even with an agent doing most of it. The default flow also assumes 50/50
-            billing.
-          </p>
-          <div className={s.ctaRow} data-reveal>
-            <a className={`${s.cta} ${s.ctaPrimary}`} href={GITHUB_URL} target="_blank" rel="noreferrer">
-              View Quil on GitHub
-            </a>
-            <Link className={s.cta} href="/contact">
-              Build one for my business
-            </Link>
-          </div>
-        </div>
-        <ul className={s.checklist}>
-          {DONE.map((item) => (
-            <li key={item} data-reveal>
-              <span className={s.tick} data-done aria-hidden="true">✓</span>
-              <span>{item}</span>
-            </li>
-          ))}
-          {PLANNED.map((item) => (
-            <li key={item} data-reveal className={s.planned}>
-              <span className={s.tick} aria-hidden="true" />
-              <span>{item} <em style={{ fontStyle: "normal" }}>· planned</em></span>
-            </li>
-          ))}
-        </ul>
+      <SectionHead heading="Get Quil running in three steps." />
+
+      <ul className={s.getPoints}>
+        {GET_STEPS.map((step) => (
+          <li key={step.title}>
+            <p><b>{step.title}:</b> {step.body}</p>
+            {step.cmd && <CloneCommand />}
+          </li>
+        ))}
+      </ul>
+
+      <div className={s.getRow}>
+        <a className={s.btn} href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+          <span>View Quil on GitHub</span>
+          <GitHubMark />
+        </a>
+        <a className={`ink-swipe ${s.quietLink}`} href={SETUP_URL} target="_blank" rel="noopener noreferrer">
+          Setup guide
+        </a>
+      </div>
+      <p className={s.fine}>Free · runs on your machine · needs Python 3.10+ and Edge or Chrome</p>
+
+      {/* The pitch: low-key words, but set big enough to be read, with the
+          site's own magnetic pill as the way in. */}
+      <div className={s.pitch}>
+        <p className={s.pitchLine}>
+          I built this for my own client work. Happy to build a custom workflow around yours.
+        </p>
+        <MagneticLivePill href="/contact" internal className="mt-0">
+          Let&apos;s talk
+        </MagneticLivePill>
       </div>
     </section>
   );

@@ -308,6 +308,49 @@ html.lenis body {
   cursor: none !important;
 }
 
+/* Highlighter swipe: the hover for underlined text links (owner's pick,
+   2026-12-06, after the "Learn" link on avivashishta.com/blog). A pale yellow
+   highlighter (--swipe-ink) sits behind the word at scaleX(0); on hover it
+   wipes in from the left, on leave it wipes out to the right (the origin
+   flips). On the yellow the text goes to a fixed dark ink (--swipe-on), so it
+   reads on light and dark case-study pages alike. */
+.ink-swipe {
+  position: relative;
+  isolation: isolate;
+  /* One box for the highlight, so a multi-word term must not wrap. */
+  white-space: nowrap;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color 0.3s;
+}
+.ink-swipe::before {
+  content: "";
+  position: absolute;
+  inset: 0.06em -0.12em -0.04em;
+  z-index: -1;
+  background: var(--swipe-ink, #fcec9c);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: 100% center;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ink-swipe:hover,
+.ink-swipe:focus-visible {
+  color: var(--swipe-on, #1d1d1f);
+}
+.ink-swipe:hover::before,
+.ink-swipe:focus-visible::before {
+  transform: none;
+  transform-origin: 0 center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-swipe,
+  .ink-swipe::before {
+    transition: none;
+  }
+}
+
 /* Case-study "View live" pill (MagneticLivePill). Solid --cs-ink with --cs-bg
    text at rest (set inline); the fill-on-hover disc was dropped on 2026-12-06.
    With a fine pointer and motion allowed, JS stamps `data-magnetic` and drives

@@ -269,7 +269,7 @@ export default function CaseStudyGallery({
     >
       {/* Mobile heading. On desktop the heading lives inside the pinned stage
           so it stays on screen for the whole sequence. */}
-      <div className="fade-in-up text-center lg:hidden">
+      <div className="text-center lg:hidden">
         <h2
           className="font-medium tracking-[-0.03em]"
           style={{ fontSize: "clamp(2.4rem, 5vw, calc(4.25rem * var(--fluid-scale)))", lineHeight: 1.05 }}
@@ -464,7 +464,7 @@ export default function CaseStudyGallery({
 
       {/* Mobile counter — desktop has its own inside the pinned stage. */}
       <div
-        className="fade-in-up mt-2 text-center text-[0.89375rem] font-medium tabular-nums tracking-[0.14em] lg:hidden"
+        className="mt-2 text-center text-[0.89375rem] font-medium tabular-nums tracking-[0.14em] lg:hidden"
         style={{ color: "var(--cs-ink)", fontFamily: "var(--font-manrope-stack)" }}
         aria-live="polite"
       >
