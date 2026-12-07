@@ -32,4 +32,6 @@ export const structure: StructureResolver = (S, context) =>
         S,
         context,
       }),
+      // Cards on the unlisted /free page. Never delete one; mark it Replaced.
+      S.documentTypeListItem("freebie").title("Free stuff"),
     ]);

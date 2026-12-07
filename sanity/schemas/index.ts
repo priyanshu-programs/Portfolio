@@ -4,6 +4,7 @@ import aboutWriteups from "./aboutWriteups";
 import { contact } from "./contact";
 import { ctaCollage } from "./ctaCollage";
 import { floatingMenu } from "./floatingMenu";
+import { freebie } from "./freebie";
 import { hero } from "./hero";
 import { services } from "./services";
 import { siteSettings } from "./siteSettings";
@@ -24,6 +25,7 @@ export const schemaTypes = [
   floatingMenu,
   tag,
   workProject,
+  freebie,
 ];
 
 export const singletonTypes = new Set([
