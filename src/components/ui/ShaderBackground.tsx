@@ -14,7 +14,7 @@
  *  - Cursor interaction removed (it was disabled in the original preset).
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 const VERT = `attribute vec2 a_position;
 void main() {
@@ -96,23 +96,8 @@ float fbm(vec2 p) {
   return v;
 }
 
-vec3 srgbToLinear(vec3 c) {
-  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
-}
 vec3 linearToSrgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
-vec3 linToOklab(vec3 c) {
-  float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
-  float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
-  float s = 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b;
-  l = pow(max(l, 0.0), 1.0 / 3.0);
-  m = pow(max(m, 0.0), 1.0 / 3.0);
-  s = pow(max(s, 0.0), 1.0 / 3.0);
-  return vec3(
-    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
 }
 vec3 oklabToLin(vec3 c) {
   float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
@@ -124,23 +109,21 @@ vec3 oklabToLin(vec3 c) {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
 }
-vec3 mixColour(vec3 a, vec3 b, float t) {
-  if (u_oklab > 0.5) {
-    vec3 la = linToOklab(srgbToLinear(a));
-    vec3 lb = linToOklab(srgbToLinear(b));
-    return clamp(linearToSrgb(oklabToLin(mix(la, lb, t))), 0.0, 1.0);
-  }
-  return mix(a, b, t);
-}
-
+// With OKLAB defined, u_colors arrive already in OKLab (converted once on the
+// CPU), so the blend runs in OKLab and converts back to sRGB a single time.
+// Converting per step in the loop made the shader slow to compile on D3D
+// (over a second on Intel), which blocked the page and could reset the GPU.
 vec3 palette(float x) {
   float n = max(u_colorCount - 1.0, 1.0);
   float f = clamp(x, 0.0, 1.0) * n;
   vec3 col = u_colors[0];
   for (int i = 0; i < 7; i++) {
     if (float(i) < n)
-      col = mixColour(col, u_colors[i + 1], smoothstep(0.0, 1.0, clamp(f - float(i), 0.0, 1.0)));
+      col = mix(col, u_colors[i + 1], smoothstep(0.0, 1.0, clamp(f - float(i), 0.0, 1.0)));
   }
+#ifdef OKLAB
+  col = clamp(linearToSrgb(oklabToLin(col)), 0.0, 1.0);
+#endif
   return col;
 }
 
@@ -185,7 +168,8 @@ void main() {
       fbm(p * u_detail + vec2(5.2, 1.3))) - 0.5);
   }
   vec3 col;
-  if (u_blur > 0.0) {
+#ifdef BLUR
+  {
     float e = u_blur;
     float pe = e * u_scale;
     vec2 uvE = vec2(e) * min(u_resolution.x, u_resolution.y) / u_resolution.xy;
@@ -194,9 +178,10 @@ void main() {
     col += shade(uv - vec2(uvE.x, 0.0), p - vec2(pe, 0.0), u_time) * 0.16;
     col += shade(uv + vec2(0.0, uvE.y), p + vec2(0.0, pe), u_time) * 0.16;
     col += shade(uv - vec2(0.0, uvE.y), p - vec2(0.0, pe), u_time) * 0.16;
-  } else {
-    col = shade(uv, p, u_time);
   }
+#else
+  col = shade(uv, p, u_time);
+#endif
   if (abs(u_contrast - 1.0) > 0.0001)
     col = (col - 0.5) * u_contrast + 0.5;
   if (abs(u_saturation - 1.0) > 0.0001) {
@@ -250,12 +235,29 @@ const hexToRgb = (hex: string): [number, number, number] => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
+const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/** sRGB 0–1 → OKLab, done once per colour here rather than per pixel. */
+const toOklab = ([r, g, b]: [number, number, number]): [number, number, number] => {
+  const [lr, lg, lb] = [srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)];
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+};
+
 /** Render at this fraction of CSS pixels: soft gradients upscale with no visible loss. */
 const RENDER_SCALE = 0.5;
 const MAX_PIXELS = 520_000;
 const FRAME_MS = 1000 / 30;
 
 const pendingContextReleases = new WeakMap<HTMLCanvasElement, number>();
+/** Kept so a context this file released can be revived (a lost one can't hand out extensions). */
+const loseExtensions = new WeakMap<HTMLCanvasElement, WEBGL_lose_context>();
 
 export function ShaderBackground({ preset, className }: { preset: ShaderPreset; className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -269,13 +271,41 @@ export function ShaderBackground({ preset, className }: { preset: ShaderPreset; 
     const canvas = canvasRef.current;
     if (!canvas) return;
     let teardown: (() => void) | null = null;
+    let wanted = false;
+
+    // A remount (React dev runs every effect twice) must stop the previous
+    // mount's scheduled context release now, not when the observer below
+    // fires: if the release wins that race, setup gets a dead context, fails,
+    // and the canvas never shows over the CSS stand-in.
+    const pendingRelease = pendingContextReleases.get(canvas);
+    if (pendingRelease !== undefined) {
+      window.clearTimeout(pendingRelease);
+      pendingContextReleases.delete(canvas);
+    }
+
+    const start = () => {
+      if (teardown || !wanted) return;
+      teardown = setup(canvas, presetRef.current);
+    };
+
+    // The browser drops the oldest WebGL contexts when a page has too many.
+    // Hide the canvas (the stand-in shows) and rebuild once it comes back.
+    const onLost = (e: Event) => {
+      e.preventDefault(); // allows "restored" to fire
+      teardown?.();
+      teardown = null;
+    };
+    const onRestored = () => start();
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
 
     // Don't create a WebGL context until the canvas is about to be seen.
     const lazy = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && !teardown) {
+        if (entry?.isIntersecting) {
           lazy.disconnect();
-          teardown = setup(canvas, presetRef.current);
+          wanted = true;
+          start();
         }
       },
       { rootMargin: "300px 0px" },
@@ -284,11 +314,49 @@ export function ShaderBackground({ preset, className }: { preset: ShaderPreset; 
 
     return () => {
       lazy.disconnect();
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       teardown?.();
     };
   }, []);
 
-  return <canvas ref={canvasRef} className={className} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%" }} />;
+  // The canvas starts transparent and fades in once WebGL has drawn its first
+  // frame. Underneath it sits a cheap CSS version of the same preset (see
+  // fallbackStyle), so the wait shows a drifting gradient in the right
+  // colours instead of a flat card colour that then jumps to the shader.
+  return (
+    <div className={className} aria-hidden="true" style={{ display: "grid", width: "100%", height: "100%", overflow: "hidden", isolation: "isolate" }}>
+      <div className="shader-fallback" style={fallbackStyle(preset)} />
+      <canvas
+        ref={canvasRef}
+        // position + z-index: the stand-in's filter makes it its own stacking
+        // context, which paints above a plain in-flow canvas regardless of
+        // DOM order. Without this the shader runs but stays hidden under it.
+        style={{ gridArea: "1 / 1", position: "relative", zIndex: 1, display: "block", width: "100%", height: "100%", opacity: 0, transition: "opacity 900ms ease-out" }}
+      />
+    </div>
+  );
+}
+
+/**
+ * A low-fi stand-in for the shader: the preset's colours as a linear gradient
+ * along the same band direction, oversized and slowly panned so the bands
+ * drift (keyframes in globals.css). Brightness is matched; the noise, ripple
+ * and grain are not. Also what shows if WebGL is unavailable.
+ */
+function fallbackStyle(u: ShaderPreset): CSSProperties {
+  // Shader direction 0 = bands stacked bottom→top (colour 0 at the bottom),
+  // which is CSS's 0deg; both rotate clockwise.
+  const deg = ((u.direction ?? 0) * 180) / Math.PI;
+  const speed = Math.max(Math.abs(u.timeScale ?? 0.6), 0.2);
+  return {
+    gridArea: "1 / 1",
+    backgroundImage: `linear-gradient(${deg.toFixed(1)}deg, ${u.colors.join(", ")})`,
+    backgroundSize: "170% 170%",
+    filter: `brightness(${(1 + (u.brightness ?? 0)).toFixed(2)})`,
+    animationDuration: `${(9 / speed).toFixed(1)}s`,
+    animationDirection: (u.timeScale ?? 0.6) < 0 ? "alternate-reverse" : "alternate",
+  };
 }
 
 function setup(canvas: HTMLCanvasElement, u: ShaderPreset): (() => void) | null {
@@ -297,6 +365,14 @@ function setup(canvas: HTMLCanvasElement, u: ShaderPreset): (() => void) | null 
   pendingContextReleases.delete(canvas);
   const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!gl) return null;
+  if (gl.isContextLost()) {
+    // Lost by an earlier teardown: ask for it back. The canvas's
+    // "webglcontextrestored" listener runs setup again when it returns.
+    loseExtensions.get(canvas)?.restoreContext();
+    return null;
+  }
+  const loseExt = gl.getExtension("WEBGL_lose_context");
+  if (loseExt) loseExtensions.set(canvas, loseExt);
 
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)!;
@@ -306,122 +382,158 @@ function setup(canvas: HTMLCanvasElement, u: ShaderPreset): (() => void) | null 
   };
   const program = gl.createProgram()!;
   const vertexShader = compile(gl.VERTEX_SHADER, VERT);
-  const fragmentShader = compile(gl.FRAGMENT_SHADER, FRAG);
+  const defines = (u.oklab ? "#define OKLAB\n" : "") + ((u.blur ?? 0) > 0 ? "#define BLUR\n" : "");
+  const fragmentShader = compile(gl.FRAGMENT_SHADER, defines + FRAG);
   gl.attachShader(program, vertexShader);
   gl.attachShader(program, fragmentShader);
+  // With this extension the driver compiles off the main thread and we poll
+  // for completion each frame; without it, the LINK_STATUS read below blocks.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   gl.linkProgram(program);
   gl.deleteShader(vertexShader);
   gl.deleteShader(fragmentShader);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  gl.useProgram(program);
 
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(program, "a_position");
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-  const at = (n: string) => gl.getUniformLocation(program, n);
-  const sceneLoc = at("u_scene");
-  const colors = u.colors.slice(0, 8).map(hexToRgb);
-  const colorCount = colors.length;
-  while (colors.length < 8) colors.push(colors[colors.length - 1]);
-  gl.uniform3fv(at("u_colors"), new Float32Array(colors.flat()));
-  gl.uniform4f(at("u_shape"), u.scale ?? 2, u.intensity ?? 0.5, u.direction ?? 0, u.warp ?? 0.05);
-  gl.uniform4f(at("u_surface"), u.detail ?? 1.5, u.contrast ?? 1, u.brightness ?? 0, u.saturation ?? 1);
-  gl.uniform4f(at("u_finish"), u.hue ?? 0, u.vignette ?? 0.2, u.blur ?? 0, u.grain ?? 0.08);
-  gl.uniform4f(at("u_transform"), u.seed ?? 4012, u.rotate ?? 0, u.drift ?? 0.1, u.oklab ? 1 : 0);
-  gl.uniform4f(at("u_space"), u.offsetX ?? 0, u.offsetY ?? 0, 0, 0);
-
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const timeScale = u.timeScale ?? 0.6;
-  const animated = !reduce && Math.abs(timeScale) > 0.0001;
-  let raf = 0;
-  let lastDraw = -Infinity;
-  let visible = document.visibilityState === "visible";
-  let inView = true;
-  let disposed = false;
-  const start = performance.now();
-  // Reduced motion: a still frame partway into the cycle rather than t = 0.
-  const stillTime = 7.3;
-
-  const resizeCanvas = () => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w = Math.max(1, Math.round(rect.width * dpr * RENDER_SCALE));
-    let h = Math.max(1, Math.round(rect.height * dpr * RENDER_SCALE));
-    const over = Math.sqrt(MAX_PIXELS / Math.max(1, w * h));
-    if (over < 1) { w = Math.max(1, Math.round(w * over)); h = Math.max(1, Math.round(h * over)); }
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
-      return true;
-    }
-    return false;
-  };
-
-  const draw = (now: number) => {
-    const t = animated ? ((now - start) / 1000) * timeScale : stillTime * Math.sign(timeScale || 1);
-    gl.uniform4f(sceneLoc, canvas.width, canvas.height, t, colorCount);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    lastDraw = now;
-  };
-
-  const requestRender = () => {
-    if (!disposed && visible && inView && raf === 0) raf = requestAnimationFrame(render);
-  };
-
-  function render(now: number) {
-    raf = 0;
-    if (disposed || !visible || !inView) return;
-    if (now - lastDraw >= FRAME_MS - 1) draw(now);
-    if (animated) requestRender();
-  }
-
-  const onResize = () => {
-    // Resizing clears the canvas, so repaint straight away to avoid a blank frame.
-    if (resizeCanvas()) draw(performance.now());
-    requestRender();
-  };
-  const resizeObserver = new ResizeObserver(onResize);
-  resizeObserver.observe(canvas);
-  const io = new IntersectionObserver(([entry]) => {
-    inView = entry?.isIntersecting ?? true;
-    if (inView) requestRender();
-    else if (raf !== 0) { cancelAnimationFrame(raf); raf = 0; }
-  });
-  io.observe(canvas);
-  const onVisibilityChange = () => {
-    visible = document.visibilityState === "visible";
-    if (visible) requestRender();
-    else if (raf !== 0) { cancelAnimationFrame(raf); raf = 0; }
-  };
-  document.addEventListener("visibilitychange", onVisibilityChange);
-
-  resizeCanvas();
-  draw(performance.now());
-  requestRender();
-
-  return () => {
-    disposed = true;
-    cancelAnimationFrame(raf);
-    resizeObserver.disconnect();
-    io.disconnect();
-    document.removeEventListener("visibilitychange", onVisibilityChange);
-    gl.deleteBuffer(buf);
-    gl.deleteProgram(program);
+  const release = () => {
     const releaseTimer = window.setTimeout(() => {
       if (pendingContextReleases.get(canvas) !== releaseTimer) return;
       pendingContextReleases.delete(canvas);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      loseExt?.loseContext();
       canvas.width = 1;
       canvas.height = 1;
     }, 0);
     pendingContextReleases.set(canvas, releaseTimer);
+  };
+
+  let dispose: (() => void) | null = null;
+  let cancelled = false;
+  let pollRaf = 0;
+  const ready = () => {
+    if (cancelled) return;
+    if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      pollRaf = requestAnimationFrame(ready);
+      return;
+    }
+    pollRaf = 0;
+    dispose = begin();
+  };
+
+  const begin = (): (() => void) | null => {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    gl.useProgram(program);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(program, "a_position");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const at = (n: string) => gl.getUniformLocation(program, n);
+    const sceneLoc = at("u_scene");
+    const colors = u.colors.slice(0, 8).map(hexToRgb).map((c) => (u.oklab ? toOklab(c) : c));
+    const colorCount = colors.length;
+    while (colors.length < 8) colors.push(colors[colors.length - 1]);
+    gl.uniform3fv(at("u_colors"), new Float32Array(colors.flat()));
+    gl.uniform4f(at("u_shape"), u.scale ?? 2, u.intensity ?? 0.5, u.direction ?? 0, u.warp ?? 0.05);
+    gl.uniform4f(at("u_surface"), u.detail ?? 1.5, u.contrast ?? 1, u.brightness ?? 0, u.saturation ?? 1);
+    gl.uniform4f(at("u_finish"), u.hue ?? 0, u.vignette ?? 0.2, u.blur ?? 0, u.grain ?? 0.08);
+    gl.uniform4f(at("u_transform"), u.seed ?? 4012, u.rotate ?? 0, u.drift ?? 0.1, u.oklab ? 1 : 0);
+    gl.uniform4f(at("u_space"), u.offsetX ?? 0, u.offsetY ?? 0, 0, 0);
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timeScale = u.timeScale ?? 0.6;
+    const animated = !reduce && Math.abs(timeScale) > 0.0001;
+    let raf = 0;
+    let lastDraw = -Infinity;
+    let visible = document.visibilityState === "visible";
+    let inView = true;
+    let disposed = false;
+    const start = performance.now();
+    // Reduced motion: a still frame partway into the cycle rather than t = 0.
+    const stillTime = 7.3;
+
+    const resizeCanvas = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let w = Math.max(1, Math.round(rect.width * dpr * RENDER_SCALE));
+      let h = Math.max(1, Math.round(rect.height * dpr * RENDER_SCALE));
+      const over = Math.sqrt(MAX_PIXELS / Math.max(1, w * h));
+      if (over < 1) { w = Math.max(1, Math.round(w * over)); h = Math.max(1, Math.round(h * over)); }
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        gl.viewport(0, 0, w, h);
+        return true;
+      }
+      return false;
+    };
+
+    const draw = (now: number) => {
+      const t = animated ? ((now - start) / 1000) * timeScale : stillTime * Math.sign(timeScale || 1);
+      gl.uniform4f(sceneLoc, canvas.width, canvas.height, t, colorCount);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      lastDraw = now;
+    };
+
+    const requestRender = () => {
+      if (!disposed && visible && inView && raf === 0) raf = requestAnimationFrame(render);
+    };
+
+    function render(now: number) {
+      raf = 0;
+      if (disposed || !visible || !inView) return;
+      if (now - lastDraw >= FRAME_MS - 1) draw(now);
+      if (animated) requestRender();
+    }
+
+    const onResize = () => {
+      // Resizing clears the canvas, so repaint straight away to avoid a blank frame.
+      if (resizeCanvas()) draw(performance.now());
+      requestRender();
+    };
+    const resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(canvas);
+    const io = new IntersectionObserver(([entry]) => {
+      inView = entry?.isIntersecting ?? true;
+      if (inView) requestRender();
+      else if (raf !== 0) { cancelAnimationFrame(raf); raf = 0; }
+    });
+    io.observe(canvas);
+    const onVisibilityChange = () => {
+      visible = document.visibilityState === "visible";
+      if (visible) requestRender();
+      else if (raf !== 0) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    resizeCanvas();
+    draw(performance.now());
+    requestRender();
+    // Reveal over the CSS fallback only once there is a real frame to show.
+    canvas.style.opacity = "1";
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      canvas.style.opacity = "0";
+      resizeObserver.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(program);
+    };
+  };
+
+  ready();
+
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(pollRaf);
+    if (dispose) dispose();
+    else gl.deleteProgram(program);
+    release();
   };
 }

@@ -1651,3 +1651,26 @@ html.intro-armed .landing-intro-stage {
     --cs-note-scale: 1;
   }
 }
+
+/* ShaderBackground's CSS stand-in, shown until WebGL paints (or if it can't). */
+.shader-fallback {
+  animation-name: shader-fallback-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes shader-fallback-drift {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shader-fallback {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}

@@ -186,9 +186,26 @@ export default function CaseStudy({ project }: { project: CaseStudyContent }) {
           {/* Cover: a custom one from extras, else the slider when Cover Slides is
               filled, else the single image. */}
           {extras.cover ? (
-            <div className="fade-in-up relative mt-[clamp(1.25rem,1.5vw,1.375rem)]">
-              {extras.cover}
-            </div>
+            // A custom cover gets the same "View live" cursor and link as the
+            // plain image cover when the project has a live site.
+            project.liveUrl ? (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`View ${project.title ?? "project"} live (opens in a new tab)`}
+                className="fade-in-up relative mt-[clamp(1.25rem,1.5vw,1.375rem)] block"
+              >
+                <div ref={coverRef} className="relative cursor-none">
+                  {extras.cover}
+                  <ViewLiveCursor containerRef={coverRef} />
+                </div>
+              </a>
+            ) : (
+              <div className="fade-in-up relative mt-[clamp(1.25rem,1.5vw,1.375rem)]">
+                {extras.cover}
+              </div>
+            )
           ) : project.coverSlides?.length ? (
             <CoverSlider
               slides={project.coverSlides}

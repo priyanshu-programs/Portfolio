@@ -153,14 +153,64 @@
 
 /* ── pipe band ──────────────────────────────────────────────────── */
 
+.qp-band-wrap {
+  position: relative;
+  flex: none;
+  /* Pull up under the porthole so the risers meet its flange. */
+  margin-top: calc(-1 * clamp(0.75rem, 1.4vh, 1.1rem) - 2px);
+}
 .qp-band {
   display: block;
   width: 100%;
   height: auto;
-  flex: none;
   overflow: visible;
-  /* Pull up under the porthole so the risers meet its flange. */
-  margin-top: calc(-1 * clamp(0.75rem, 1.4vh, 1.1rem) - 2px);
+}
+
+/* Click targets over each chamber + label (viewBox y 78–180 of 250). */
+.qp-hit {
+  position: absolute;
+  top: 31.2%;
+  height: 40.8%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qp-hit:focus-visible { outline: 2px solid var(--qp-gold); outline-offset: 2px; }
+.qp-stage[data-hover] .qp-chamber { fill: rgb(210 174 120 / 0.12); stroke: var(--qp-gold); }
+.qp-stage[data-hover] .qp-label { fill: var(--cs-ink, #1d1b18); }
+
+/* "Keep scrolling" hint: shown after a pause mid-pipeline, hidden on scroll. */
+.qp-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.9rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  color: var(--ink);
+  font: 500 0.8125rem/1 var(--sans);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 0.4rem);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+.qp-hint.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition: opacity 500ms ease, transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qp-hint-icon { animation: qp-hint-bob 1.6s ease-in-out infinite; }
+@keyframes qp-hint-bob {
+  0%, 100% { transform: translateY(-1px); }
+  50% { transform: translateY(2px); }
 }
 .qp-pipe { fill: none; stroke: var(--qp-pipe); stroke-width: 22; stroke-linejoin: round; }
 /* Secondary pipe drawn as an outline, like the thin pipework in the reference. */
@@ -514,4 +564,5 @@
 @media (prefers-reduced-motion: reduce) {
   .qpf .scene *, .qpf .scene *::before, .qpf .scene *::after { animation: none !important; }
   .qpf .qp-art, .qpf .qp-cap, .qpf .qp-chamber, .qpf .qp-num, .qpf .qp-label { transition: none; }
+  .qpf .qp-hint-icon { animation: none; }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { UserRound } from "lucide-react";
+import { ChevronDown, UserRound } from "lucide-react";
 import { SCENES } from "./scenes";
 import FlowField from "./FlowField";
 import "./pipeline.css";
@@ -15,6 +15,10 @@ import "./pipeline.css";
  * below. Stages you sign off are valves with a person icon; the wheel turns as
  * the document reaches them. A return pipe loops back to drafting for the
  * next document (contract, invoices).
+ *
+ * Clicking a stage scrolls the track to it, so the token runs through every
+ * stage in between rather than jumping. A "keep scrolling" hint appears in the
+ * porthole when the reader stops mid-pipeline.
  */
 
 export type PipelineStage = { title: string; body: string; gate?: boolean };
@@ -30,6 +34,7 @@ const LOOP_Y = 205;
 const LOOP_FROM = 900; // leaves the main pipe after the last stage
 const LOOP_TO = CX[3] + 30; // returns under the draft chamber
 const GAUGE_X = 100;
+const HIT_W = 110; // click target width per stage, in viewBox units
 
 const SHORT = ["Template", "Call", "Client", "Draft", "Approve", "PDF"];
 
@@ -48,13 +53,28 @@ export default function PipelineFigure({ stages }: { stages: readonly PipelineSt
   const tokenRef = useRef<SVGGElement>(null);
   const needleRef = useRef<SVGLineElement>(null);
   const wheelRefs = useRef<(SVGGElement | null)[]>([]);
+  const triggerRef = useRef<ScrollTrigger | null>(null);
   const [active, setActive] = useState(0);
+  const [hint, setHint] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
   const n = stages.length;
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
     let current = 0;
+    let idle = 0;
+
+    // Any movement hides the hint; it comes back after a pause, while the panel
+    // is pinned and the document has stages left to go.
+    const armHint = () => {
+      setHint(false);
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        const t = triggerRef.current;
+        if (t?.isActive && current < n - 1) setHint(true);
+      }, 1800);
+    };
 
     const paint = (p: number) => {
       // Each stage owns an equal slice of the track; the token sits in a
@@ -80,11 +100,41 @@ export default function PipelineFigure({ stages }: { stages: readonly PipelineSt
       trigger: track,
       start: "top top",
       end: "bottom bottom",
-      onUpdate: (self) => paint(self.progress),
+      onUpdate: (self) => {
+        paint(self.progress);
+        armHint();
+      },
       onRefresh: (self) => paint(self.progress),
+      onToggle: armHint,
     });
-    return () => trigger.kill();
+    triggerRef.current = trigger;
+    return () => {
+      window.clearTimeout(idle);
+      trigger.kill();
+      triggerRef.current = null;
+    };
   }, [n, stages]);
+
+  /** Scroll to the middle of stage i's slice; the pipe plays every stage on the way. */
+  const goTo = (i: number) => {
+    const t = triggerRef.current;
+    if (!t) return;
+    const target = t.start + (t.end - t.start) * ((i + 0.5) / n);
+    const steps = Math.abs(i - active);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lenis = window.__lenis;
+    if (lenis) {
+      lenis.scrollTo(target, {
+        immediate: reduce,
+        // About half a second per stage, so each one is seen as it passes.
+        duration: Math.min(3.2, 0.6 + 0.5 * steps),
+        easing: (x: number) => -(Math.cos(Math.PI * x) - 1) / 2,
+        force: true,
+      });
+    } else {
+      window.scrollTo({ top: target, behavior: reduce ? "auto" : "smooth" });
+    }
+  };
 
   const stage = stages[active];
 
@@ -103,9 +153,36 @@ export default function PipelineFigure({ stages }: { stages: readonly PipelineSt
             </div>
           ))}
           <svg className="qp-bolts" aria-hidden="true"><rect /></svg>
+          <p className={`qp-hint${hint ? " is-on" : ""}`} aria-hidden="true">
+            {active === 0 ? "Scroll, or pick a stage" : "Keep scrolling"}
+            <ChevronDown className="qp-hint-icon" width={14} height={14} strokeWidth={2.2} />
+          </p>
         </div>
 
-        <PipeBand stages={stages} active={active} tokenRef={tokenRef} needleRef={needleRef} wheelRefs={wheelRefs} />
+        <div className="qp-band-wrap">
+          <PipeBand
+            stages={stages}
+            active={active}
+            hover={hover}
+            tokenRef={tokenRef}
+            needleRef={needleRef}
+            wheelRefs={wheelRefs}
+          />
+          {/* Click targets over each chamber and its label. */}
+          {stages.map((st, i) => (
+            <button
+              key={st.title}
+              type="button"
+              className="qp-hit"
+              style={{ left: `${((CX[i] - HIT_W / 2) / 10).toFixed(2)}%`, width: `${HIT_W / 10}%` }}
+              aria-label={`Go to stage ${i + 1}: ${st.title}`}
+              aria-current={i === active ? "step" : undefined}
+              onClick={() => goTo(i)}
+              onPointerEnter={() => setHover(i)}
+              onPointerLeave={() => setHover(null)}
+            />
+          ))}
+        </div>
 
         {/* Every caption is stacked in one cell, so the box holds the tallest
             and never jumps; the outgoing one fades out before the next fades in. */}
@@ -125,12 +202,14 @@ export default function PipelineFigure({ stages }: { stages: readonly PipelineSt
 function PipeBand({
   stages,
   active,
+  hover,
   tokenRef,
   needleRef,
   wheelRefs,
 }: {
   stages: readonly PipelineStage[];
   active: number;
+  hover: number | null;
   tokenRef: React.RefObject<SVGGElement | null>;
   needleRef: React.RefObject<SVGLineElement | null>;
   wheelRefs: React.RefObject<(SVGGElement | null)[]>;
@@ -172,7 +251,12 @@ function PipeBand({
       {stages.map((st, i) => {
         const cx = CX[i];
         return (
-          <g key={st.title} className="qp-stage" data-on={i === active ? "" : undefined}>
+          <g
+            key={st.title}
+            className="qp-stage"
+            data-on={i === active ? "" : undefined}
+            data-hover={i === hover && i !== active ? "" : undefined}
+          >
             {st.gate && (
               <>
                 <rect className="qp-stem" x={cx - 3} y={34} width={6} height={top - 34} />
